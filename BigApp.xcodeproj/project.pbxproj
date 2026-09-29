@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		2A9299E4306B8906002E5716 /* BigApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BigApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2AA6224E306B9575004778D5 /* BigApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BigApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -33,16 +33,8 @@
 			isa = PBXGroup;
 			children = (
 				2A9299E6306B8906002E5716 /* BigApp */,
-				2A9299E5306B8906002E5716 /* Products */,
+				2AA6224E306B9575004778D5 /* BigApp.app */,
 			);
-			sourceTree = "<group>";
-		};
-		2A9299E5306B8906002E5716 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				2A9299E4306B8906002E5716 /* BigApp.app */,
-			);
-			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -67,7 +59,7 @@
 			packageProductDependencies = (
 			);
 			productName = BigApp;
-			productReference = 2A9299E4306B8906002E5716 /* BigApp.app */;
+			productReference = 2AA6224E306B9575004778D5 /* BigApp.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -95,7 +87,7 @@
 			mainGroup = 2A9299DB306B8906002E5716;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 2A9299E5306B8906002E5716 /* Products */;
+			productRefGroup = 2A9299DB306B8906002E5716;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
