@@ -41,7 +41,7 @@ private enum AppTab: String, CaseIterable, Identifiable {
         case .history:
             "list.bullet"
         case .scan:
-            "camera"
+            "camera.fill"
         case .browse:
             "magnifyingglass"
         case .map:
@@ -96,14 +96,21 @@ private struct AppTabBar: View {
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: tab.iconName)
-                    .font(.system(size: 28, weight: .regular))
-                    .frame(width: 32, height: 32)
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(AppColor.darkGreen)
+                    .frame(width: 56, height: 34)
+                    .background {
+                        if selectedTab == tab {
+                            Capsule()
+                                .fill(AppColor.secondary)
+                        }
+                    }
 
                 Text(tab.rawValue)
                     .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(AppColor.darkGreen)
                     .lineLimit(1)
             }
-            .foregroundStyle(selectedTab == tab ? AppColor.secondary : AppColor.darkGreen)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
@@ -115,7 +122,7 @@ private struct AppTabBar: View {
             selectedTab = .scan
         } label: {
             Image(systemName: AppTab.scan.iconName)
-                .font(.system(size: 30, weight: .regular))
+                .font(.system(size: 30, weight: .medium))
                 .foregroundStyle(AppColor.secondary)
                 .frame(width: 80, height: 80)
                 .background(AppColor.darkGreen)
