@@ -61,7 +61,7 @@ private enum AppTab: String, CaseIterable, Identifiable {
         case .browse:
             Browse()
         case .map:
-            Map()
+            CenterMap()
         }
     }
 }
