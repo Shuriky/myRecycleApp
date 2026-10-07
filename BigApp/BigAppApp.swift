@@ -6,13 +6,18 @@
 //
 
 import SwiftUI
+import FirebaseCore
 
 @main
 struct BigAppApp: App {
+
+    init() {
+        FirebaseApp.configure()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
         }
     }
 }
-

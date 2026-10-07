@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		2ADA5F96307627CC00722BAC /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 2ADA5F95307627CC00722BAC /* FirebaseFirestore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		2AA6224E306B9575004778D5 /* BigApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BigApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2ADA5F96307627CC00722BAC /* FirebaseFirestore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -34,7 +39,15 @@
 			children = (
 				2A9299E6306B8906002E5716 /* BigApp */,
 				2AA6224E306B9575004778D5 /* BigApp.app */,
+				2ADA5F94307627CC00722BAC /* Frameworks */,
 			);
+			sourceTree = "<group>";
+		};
+		2ADA5F94307627CC00722BAC /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -57,6 +70,7 @@
 			);
 			name = BigApp;
 			packageProductDependencies = (
+				2ADA5F95307627CC00722BAC /* FirebaseFirestore */,
 			);
 			productName = BigApp;
 			productReference = 2AA6224E306B9575004778D5 /* BigApp.app */;
@@ -340,6 +354,14 @@
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2ADA5F95307627CC00722BAC /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2AB0A8D8306D08D500E319A6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 2A9299DC306B8906002E5716 /* Project object */;
 }
