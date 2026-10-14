@@ -13,8 +13,8 @@ struct RecyclingItem: Identifiable, Codable {
     @DocumentID var id: String?
 
     let name: String
+    let category: String
     let score: Int
     let instructions: String
-    let imageURL: String
     let searchKeywords: [String]
 }

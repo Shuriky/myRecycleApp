@@ -46,31 +46,6 @@ struct ItemDetailView: View {
                         )
                     )
 
-                AsyncImage(
-                    url: URL(
-                        string: item.imageURL
-                    )
-                ) { image in
-
-                    image
-                        .resizable()
-                        .scaledToFit()
-
-                } placeholder: {
-
-                    ProgressView()
-                }
-                .frame(
-                    maxWidth: .infinity
-                )
-                .frame(height: 370)
-                .background(.white)
-                .clipShape(
-                    RoundedRectangle(
-                        cornerRadius: 24
-                    )
-                )
-
                 VStack(
                     alignment: .leading,
                     spacing: 12

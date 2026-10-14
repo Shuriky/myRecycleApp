@@ -9,24 +9,20 @@ import SwiftUI
 
 struct Browse: View {
 
-    @State private var items: [RecyclingItem] = []
+    @State private var categories: [String] = []
     @State private var searchText = ""
     @State private var isLoading = true
 
     private let firestoreService = FirestoreService()
 
-    private var filteredItems: [RecyclingItem] {
+    private var filteredCategories: [String] {
 
         if searchText.isEmpty {
-            return items
+            return categories
         }
 
-        return items.filter { item in
-            item.name.localizedCaseInsensitiveContains(searchText)
-            ||
-            item.searchKeywords.contains { keyword in
-                keyword.localizedCaseInsensitiveContains(searchText)
-            }
+        return categories.filter { category in
+            category.localizedCaseInsensitiveContains(searchText)
         }
     }
 
@@ -53,13 +49,13 @@ struct Browse: View {
 
                     } else {
 
-                        ForEach(filteredItems) { item in
+                        ForEach(filteredCategories, id: \.self) { category in
 
                             NavigationLink {
-                                ItemDetailView(item: item)
+                                CategoryItemsView(category: category)
                             } label: {
 
-                                RecyclingItemCard(item: item)
+                                CategoryCard(name: category)
                             }
                             .buttonStyle(.plain)
                         }
@@ -74,7 +70,7 @@ struct Browse: View {
                     .ignoresSafeArea()
             )
             .task {
-                await loadItems()
+                await loadCategories()
             }
         }
     }
@@ -104,18 +100,18 @@ struct Browse: View {
     }
 
     @MainActor
-    private func loadItems() async {
+    private func loadCategories() async {
 
         do {
-            items = try await firestoreService
-                .fetchRecyclingItems()
+            categories = try await firestoreService
+                .fetchCategories()
 
             isLoading = false
 
         } catch {
 
             print(
-                "Failed to load recycling items:",
+                "Failed to load categories:",
                 error.localizedDescription
             )
 
@@ -124,56 +120,27 @@ struct Browse: View {
     }
 }
 
-private struct RecyclingItemCard: View {
+private struct CategoryCard: View {
 
-    let item: RecyclingItem
+    let name: String
 
     var body: some View {
 
         HStack {
 
-            VStack(
-                alignment: .leading,
-                spacing: 12
-            ) {
-
-                Text(item.name)
-                    .font(
-                        .system(
-                            size: 27,
-                            weight: .bold
-                        )
+            Text(name)
+                .font(
+                    .system(
+                        size: 23,
+                        weight: .bold
                     )
-
-                RecycleScoreView(
-                    score: item.score
                 )
-            }
+                .multilineTextAlignment(.leading)
 
             Spacer()
 
-            AsyncImage(
-                url: URL(string: item.imageURL)
-            ) { image in
-
-                image
-                    .resizable()
-                    .scaledToFit()
-
-            } placeholder: {
-
-                ProgressView()
-            }
-            .frame(
-                width: 90,
-                height: 90
-            )
-            .background(.white)
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: 22
-                )
-            )
+            Image(systemName: "chevron.right")
+                .font(.title2.bold())
         }
         .foregroundStyle(
             Color(hex: "597226")
@@ -181,6 +148,48 @@ private struct RecyclingItemCard: View {
         .padding(20)
         .frame(
             maxWidth: .infinity
+        )
+        .background(
+            Color(hex: "CADCBF")
+        )
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: 22
+            )
+        )
+    }
+}
+
+struct RecyclingItemCard: View {
+
+    let item: RecyclingItem
+
+    var body: some View {
+
+        VStack(
+            alignment: .leading,
+            spacing: 12
+        ) {
+
+            Text(item.name)
+                .font(
+                    .system(
+                        size: 27,
+                        weight: .bold
+                    )
+                )
+
+            RecycleScoreView(
+                score: item.score
+            )
+        }
+        .foregroundStyle(
+            Color(hex: "597226")
+        )
+        .padding(20)
+        .frame(
+            maxWidth: .infinity,
+            alignment: .leading
         )
         .background(
             Color(hex: "CADCBF")
