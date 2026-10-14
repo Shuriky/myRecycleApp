@@ -39,12 +39,7 @@ struct ItemDetailView: View {
                 }
 
                 Text(item.name)
-                    .font(
-                        .system(
-                            size: 38,
-                            weight: .bold
-                        )
-                    )
+                    .font(.largeTitle.bold())
 
                 VStack(
                     alignment: .leading,

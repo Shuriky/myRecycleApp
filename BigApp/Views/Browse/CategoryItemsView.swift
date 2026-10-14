@@ -42,7 +42,7 @@ struct CategoryItemsView: View {
                 }
 
                 Text(category)
-                    .font(.system(size: 38, weight: .bold))
+                    .font(.largeTitle.bold())
 
                 if isLoading {
 

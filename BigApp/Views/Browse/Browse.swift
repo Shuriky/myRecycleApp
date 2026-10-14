@@ -38,7 +38,7 @@ struct Browse: View {
                 ) {
 
                     Text("Browse Categories")
-                        .font(.system(size: 38, weight: .bold))
+                        .font(.largeTitle.bold())
                         .foregroundStyle(Color("AppAccent"))
 
                     searchBar
@@ -90,7 +90,7 @@ struct Browse: View {
         }
         .foregroundStyle(Color("AppAccent"))
         .padding(.horizontal, 18)
-        .frame(height: 55)
+        .padding(.vertical, 14)
         .background(Color("AppSurface"))
         .clipShape(
             RoundedRectangle(
@@ -129,12 +129,7 @@ private struct CategoryCard: View {
         HStack {
 
             Text(name)
-                .font(
-                    .system(
-                        size: 23,
-                        weight: .bold
-                    )
-                )
+                .font(.title3.bold())
                 .multilineTextAlignment(.leading)
 
             Spacer()
@@ -172,12 +167,7 @@ struct RecyclingItemCard: View {
         ) {
 
             Text(item.name)
-                .font(
-                    .system(
-                        size: 27,
-                        weight: .bold
-                    )
-                )
+                .font(.title2.bold())
 
             RecycleScoreView(
                 score: item.score

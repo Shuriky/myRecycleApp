@@ -75,13 +75,15 @@ struct Scan: View {
 
     private var modelStatusMessage: some View {
         Text(camera.modelStatus.message)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(Color(hex: "FFFBCF"))
             .multilineTextAlignment(.center)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(Color(hex: "597226").opacity(0.92))
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            // Capped so the HUD chip can't overwhelm the live camera feed.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func cameraMessage(iconName: String, title: String) -> some View {
@@ -526,7 +528,7 @@ private struct DetectionOverlay: View {
                     .position(x: rect.midX, y: rect.midY)
 
                 Text("\(detection.label) \(Int(detection.confidence * 100))%")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.caption.bold())
                     .foregroundStyle(Color(hex: "FFFBCF"))
                     .lineLimit(1)
                     .padding(.horizontal, 8)
@@ -537,6 +539,8 @@ private struct DetectionOverlay: View {
             }
         }
         .allowsHitTesting(false)
+        // Capped so per-detection chips stay compact even at large accessibility sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func overlayRect(for boundingBox: CGRect, in size: CGSize) -> CGRect {

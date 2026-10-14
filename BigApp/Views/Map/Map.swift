@@ -37,23 +37,13 @@ struct CenterMap: View {
             ) {
 
                 Text("Center Map")
-                    .font(
-                        .system(
-                            size: 38,
-                            weight: .bold
-                        )
-                    )
+                    .font(.largeTitle.bold())
                     .foregroundStyle(
                         Color("AppAccent")
                     )
 
                 Text("View Map")
-                    .font(
-                        .system(
-                            size: 25,
-                            weight: .bold
-                        )
-                    )
+                    .font(.title2.bold())
                     .foregroundStyle(
                         Color("AppAccent")
                     )
@@ -61,12 +51,7 @@ struct CenterMap: View {
                 mapSection
 
                 Text("Nearby Recycling Centers")
-                    .font(
-                        .system(
-                            size: 25,
-                            weight: .bold
-                        )
-                    )
+                    .font(.title2.bold())
                     .foregroundStyle(
                         Color("AppAccent")
                     )
@@ -308,31 +293,19 @@ private struct RecyclingCenterCard: View {
             ) {
 
                 Text(center.name)
-                    .font(
-                        .system(
-                            size: 23,
-                            weight: .bold
-                        )
-                    )
+                    .font(.title3.bold())
                     .foregroundStyle(
                         Color("AppAccent")
                     )
 
                 Text(center.address)
-                    .font(
-                        .system(size: 17)
-                    )
+                    .font(.body)
                     .foregroundStyle(
                         Color("AppAccent")
                     )
 
                 Text(center.formattedDistance)
-                    .font(
-                        .system(
-                            size: 15,
-                            weight: .semibold
-                        )
-                    )
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(
                         Color("AppAccent")
                     )
