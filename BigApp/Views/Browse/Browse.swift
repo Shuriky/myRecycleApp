@@ -39,7 +39,7 @@ struct Browse: View {
 
                     Text("Browse Categories")
                         .font(.system(size: 38, weight: .bold))
-                        .foregroundStyle(Color(hex: "597226"))
+                        .foregroundStyle(Color("AppAccent"))
 
                     searchBar
 
@@ -66,7 +66,7 @@ struct Browse: View {
                 .padding(.bottom, 100)
             }
             .background(
-                Color(hex: "FFFBCF")
+                Color("AppBackground")
                     .ignoresSafeArea()
             )
             .task {
@@ -88,10 +88,10 @@ struct Browse: View {
             )
             .font(.title3)
         }
-        .foregroundStyle(Color(hex: "597226"))
+        .foregroundStyle(Color("AppAccent"))
         .padding(.horizontal, 18)
         .frame(height: 55)
-        .background(Color(hex: "CADCBF"))
+        .background(Color("AppSurface"))
         .clipShape(
             RoundedRectangle(
                 cornerRadius: 22
@@ -143,14 +143,14 @@ private struct CategoryCard: View {
                 .font(.title2.bold())
         }
         .foregroundStyle(
-            Color(hex: "597226")
+            Color("AppAccent")
         )
         .padding(20)
         .frame(
             maxWidth: .infinity
         )
         .background(
-            Color(hex: "CADCBF")
+            Color("AppSurface")
         )
         .clipShape(
             RoundedRectangle(
@@ -184,7 +184,7 @@ struct RecyclingItemCard: View {
             )
         }
         .foregroundStyle(
-            Color(hex: "597226")
+            Color("AppAccent")
         )
         .padding(20)
         .frame(
@@ -192,7 +192,7 @@ struct RecyclingItemCard: View {
             alignment: .leading
         )
         .background(
-            Color(hex: "CADCBF")
+            Color("AppSurface")
         )
         .clipShape(
             RoundedRectangle(
@@ -222,7 +222,7 @@ struct RecycleScoreView: View {
             }
         }
         .foregroundStyle(
-            Color(hex: "597226")
+            Color("AppAccent")
         )
     }
 }

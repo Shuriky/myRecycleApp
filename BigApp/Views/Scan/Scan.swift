@@ -88,11 +88,11 @@ struct Scan: View {
         VStack(spacing: 16) {
             Image(systemName: iconName)
                 .font(.system(size: 56, weight: .semibold))
-                .foregroundStyle(Color(hex: "597226"))
+                .foregroundStyle(Color("AppAccent"))
 
             Text(title)
                 .font(.headline)
-                .foregroundStyle(Color(hex: "597226"))
+                .foregroundStyle(Color("AppAccent"))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
         }

@@ -15,7 +15,7 @@ struct ContentView: View {
         ZStack(alignment: .bottom) {
             selectedTab.screen
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(AppColor.background.ignoresSafeArea())
+                .background(Color("AppBackground").ignoresSafeArea())
 
             AppTabBar(selectedTab: $selectedTab)
                 .padding(.horizontal, 8)
@@ -81,7 +81,7 @@ private struct AppTabBar: View {
                 tabButton(.map)
             }
             .frame(height: 64)
-            .background(AppColor.primary)
+            .background(Color("AppPrimary"))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
 
             scanButton
@@ -97,18 +97,18 @@ private struct AppTabBar: View {
             VStack(spacing: 2) {
                 Image(systemName: tab.iconName)
                     .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(AppColor.darkGreen)
+                    .foregroundStyle(Color("AppAccent"))
                     .frame(width: 56, height: 34)
                     .background {
                         if selectedTab == tab {
                             Capsule()
-                                .fill(AppColor.secondary)
+                                .fill(Color("AppSurface"))
                         }
                     }
 
                 Text(tab.rawValue)
                     .font(.system(size: 12, weight: .regular))
-                    .foregroundStyle(AppColor.darkGreen)
+                    .foregroundStyle(Color("AppAccent"))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -123,9 +123,9 @@ private struct AppTabBar: View {
         } label: {
             Image(systemName: AppTab.scan.iconName)
                 .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(AppColor.secondary)
+                .foregroundStyle(Color("AppSurface"))
                 .frame(width: 80, height: 80)
-                .background(AppColor.darkGreen)
+                .background(Color("AppAccent"))
                 .clipShape(Circle())
                 .accessibilityLabel(AppTab.scan.rawValue)
         }
@@ -133,16 +133,10 @@ private struct AppTabBar: View {
     }
 }
 
-private enum AppColor {
-    static let background = Color(hex: "FFFBCF")
-    static let darkGreen = Color(hex: "597226")
-    static let primary = Color(hex: "93BC3F")
-    static let secondary = Color(hex: "CADCBF")
-    static let iconTile = Color(hex: "333333")
-}
-
 extension Color {
-    // Converts design hex values into SwiftUI colors.
+    // Keeps a lightweight hex initializer for fixed overlay colors that
+    // must look identical regardless of system appearance (e.g. the chip
+    // drawn over the live camera feed in Scan).
     init(hex: String) {
         let scanner = Scanner(string: hex)
         var hexNumber: UInt64 = 0

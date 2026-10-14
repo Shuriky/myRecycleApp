@@ -44,7 +44,7 @@ struct CenterMap: View {
                         )
                     )
                     .foregroundStyle(
-                        AppMapColor.darkGreen
+                        Color("AppAccent")
                     )
 
                 Text("View Map")
@@ -55,7 +55,7 @@ struct CenterMap: View {
                         )
                     )
                     .foregroundStyle(
-                        AppMapColor.darkGreen
+                        Color("AppAccent")
                     )
 
                 mapSection
@@ -68,7 +68,7 @@ struct CenterMap: View {
                         )
                     )
                     .foregroundStyle(
-                        AppMapColor.darkGreen
+                        Color("AppAccent")
                     )
 
                 centerListSection
@@ -80,7 +80,7 @@ struct CenterMap: View {
             .padding(.bottom, 100)
         }
         .background(
-            AppMapColor.background
+            Color("AppBackground")
                 .ignoresSafeArea()
         )
         .onAppear {
@@ -130,7 +130,7 @@ struct CenterMap: View {
                             center.coordinate
                     )
                     .tint(
-                        AppMapColor.darkGreen
+                        Color("AppAccent")
                     )
                 }
             }
@@ -194,7 +194,7 @@ struct CenterMap: View {
                     "No recycling centers were found nearby."
                 )
                 .foregroundStyle(
-                    AppMapColor.darkGreen
+                    Color("AppAccent")
                 )
 
             } else {
@@ -246,7 +246,7 @@ struct CenterMap: View {
             .fontWeight(.semibold)
         }
         .foregroundStyle(
-            AppMapColor.darkGreen
+            Color("AppAccent")
         )
         .padding()
         .frame(
@@ -254,7 +254,7 @@ struct CenterMap: View {
             alignment: .leading
         )
         .background(
-            AppMapColor.card
+            Color("AppSurface")
         )
         .clipShape(
             RoundedRectangle(
@@ -315,7 +315,7 @@ private struct RecyclingCenterCard: View {
                         )
                     )
                     .foregroundStyle(
-                        AppMapColor.darkGreen
+                        Color("AppAccent")
                     )
 
                 Text(center.address)
@@ -323,7 +323,7 @@ private struct RecyclingCenterCard: View {
                         .system(size: 17)
                     )
                     .foregroundStyle(
-                        AppMapColor.darkGreen
+                        Color("AppAccent")
                     )
 
                 Text(center.formattedDistance)
@@ -334,7 +334,7 @@ private struct RecyclingCenterCard: View {
                         )
                     )
                     .foregroundStyle(
-                        AppMapColor.darkGreen
+                        Color("AppAccent")
                     )
             }
             .padding(20)
@@ -343,7 +343,7 @@ private struct RecyclingCenterCard: View {
                 alignment: .leading
             )
             .background(
-                AppMapColor.card
+                Color("AppSurface")
             )
             .clipShape(
                 RoundedRectangle(
@@ -364,16 +364,4 @@ private struct RecyclingCenterCard: View {
             ]
         )
     }
-}
-
-private enum AppMapColor {
-
-    static let background =
-        Color(hex: "FFFBCF")
-
-    static let darkGreen =
-        Color(hex: "597226")
-
-    static let card =
-        Color(hex: "CADCBF")
 }

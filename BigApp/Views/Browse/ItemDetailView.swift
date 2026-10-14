@@ -82,13 +82,13 @@ struct ItemDetailView: View {
                 }
             }
             .foregroundStyle(
-                Color(hex: "597226")
+                Color("AppAccent")
             )
             .padding(20)
             .padding(.bottom, 60)
         }
         .background(
-            Color(hex: "FFFBCF")
+            Color("AppBackground")
                 .ignoresSafeArea()
         )
         .navigationBarBackButtonHidden(true)

@@ -76,13 +76,13 @@ struct CategoryItemsView: View {
                     }
                 }
             }
-            .foregroundStyle(Color(hex: "597226"))
+            .foregroundStyle(Color("AppAccent"))
             .padding(.horizontal, 18)
             .padding(.top, 30)
             .padding(.bottom, 100)
         }
         .background(
-            Color(hex: "FFFBCF")
+            Color("AppBackground")
                 .ignoresSafeArea()
         )
         .navigationBarBackButtonHidden(true)
