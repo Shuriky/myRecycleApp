@@ -13,13 +13,31 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            selectedTab.screen
+            screen(for: selectedTab)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color("AppBackground").ignoresSafeArea())
 
-            AppTabBar(selectedTab: $selectedTab)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 6)
+            if selectedTab != .scan {
+                AppTabBar(selectedTab: $selectedTab)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 6)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func screen(for tab: AppTab) -> some View {
+        switch tab {
+        case .profile:
+            Profile()
+        case .history:
+            History()
+        case .scan:
+            Scan(onClose: { selectedTab = .profile })
+        case .browse:
+            Browse()
+        case .map:
+            CenterMap()
         }
     }
 }
@@ -46,22 +64,6 @@ private enum AppTab: String, CaseIterable, Identifiable {
             "magnifyingglass"
         case .map:
             "map"
-        }
-    }
-
-    @ViewBuilder
-    var screen: some View {
-        switch self {
-        case .profile:
-            Profile()
-        case .history:
-            History()
-        case .scan:
-            Scan()
-        case .browse:
-            Browse()
-        case .map:
-            CenterMap()
         }
     }
 }

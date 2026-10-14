@@ -7,73 +7,306 @@
 
 @preconcurrency import AVFoundation
 import CoreML
+import PhotosUI
 import SwiftUI
 import UIKit
 import Vision
 
 struct Scan: View {
+
+    var onClose: () -> Void = {}
+
     @State private var camera = CameraModel()
+    @State private var pickedPhotoItem: PhotosPickerItem?
+    @State private var scanResult: ScanResult?
+    @State private var isProcessing = false
+    @State private var showNoDetectionAlert = false
+    @State private var liveInstructionsCache: [RecyclingItem] = []
+
+    private let firestoreService = FirestoreService()
 
     var body: some View {
-        ZStack {
-            switch camera.status {
-            case .ready:
-                CameraPreview(session: camera.session)
-                    .ignoresSafeArea()
 
-                DetectionOverlay(detections: camera.detections)
-                    .ignoresSafeArea()
+        @Bindable var camera = camera
+
+        VStack(spacing: 0) {
+
+            topBar(camera: $camera.arAssistEnabled)
+
+            cameraSection
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            infoStrip
+
+            buttonRow
+        }
+        .background(
+            Color("AppBackground")
+                .ignoresSafeArea()
+        )
+        .task {
+            await camera.start()
+            await preloadLiveLookup()
+        }
+        .onDisappear {
+            camera.stop()
+        }
+        .onChange(of: pickedPhotoItem) { _, newItem in
+
+            guard let newItem else {
+                return
+            }
+
+            Task {
+                await handlePickedPhoto(newItem)
+            }
+        }
+        .alert(
+            "No object detected",
+            isPresented: $showNoDetectionAlert
+        ) {
+
+            Button("OK", role: .cancel) {}
+
+        } message: {
+            Text("No object detected, try a different image")
+        }
+        .sheet(item: $scanResult) { result in
+            ScanDetailView(
+                image: result.image,
+                detectedLabel: result.label
+            )
+        }
+    }
+
+    private func topBar(camera arAssist: Binding<Bool>) -> some View {
+
+        HStack {
+
+            Button {
+                onClose()
+            } label: {
+
+                Image(systemName: "xmark")
+                    .font(.title)
+                    .foregroundStyle(Color("AppAccent"))
+            }
+
+            Spacer()
+
+            HStack(spacing: 10) {
+
+                Text("AR Assist")
+                    .font(.headline)
+                    .foregroundStyle(Color("AppAccent"))
+
+                Toggle("", isOn: arAssist)
+                    .labelsHidden()
+                    .tint(Color("AppPrimary"))
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
+    }
+
+    @ViewBuilder
+    private var cameraSection: some View {
+
+        ZStack {
+
+            switch camera.status {
+
+            case .ready:
+
+                CameraPreview(session: camera.session)
+
+                if camera.arAssistEnabled {
+
+                    DetectionOverlay(
+                        detections: Array(
+                            camera.detections.prefix(1)
+                        )
+                    )
+                }
 
                 if camera.modelStatus != .ready {
+
                     VStack {
+
                         Spacer()
+
                         modelStatusMessage
+
+                        Spacer().frame(height: 12)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 102)
                 }
 
             case .loading:
+
                 cameraMessage(
                     iconName: "camera.fill",
                     title: "Starting camera..."
                 )
 
             case .unavailable:
+
                 cameraMessage(
                     iconName: "camera.fill",
                     title: "Camera is not available here."
                 )
 
             case .denied:
+
                 cameraMessage(
                     iconName: "camera.fill",
                     title: "Camera access is needed to scan."
                 )
 
             case .missingUsageDescription:
+
                 cameraMessage(
                     iconName: "exclamationmark.triangle.fill",
                     title: "Add NSCameraUsageDescription in the target Info settings."
                 )
 
             case .failed:
+
                 cameraMessage(
                     iconName: "exclamationmark.triangle.fill",
                     title: "Unable to start the camera."
                 )
             }
+
+            if isProcessing {
+
+                ProgressView("Detecting...")
+                    .padding()
+                    .background(.ultraThinMaterial)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: 12,
+                            style: .continuous
+                        )
+                    )
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task {
-            await camera.start()
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: 24,
+                style: .continuous
+            )
+        )
+        .padding(.horizontal, 16)
+    }
+
+    private var infoStrip: some View {
+
+        let label = currentInfoLabel()
+
+        return Text(label)
+            .font(.footnote)
+            .foregroundStyle(Color("AppAccent"))
+            .multilineTextAlignment(.leading)
+            .frame(
+                maxWidth: .infinity,
+                alignment: .leading
+            )
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+    }
+
+    private var buttonRow: some View {
+
+        HStack(spacing: 36) {
+
+            flashButton
+
+            captureButton
+
+            uploadButton
         }
-        .onDisappear {
-            camera.stop()
+        .padding(.vertical, 20)
+    }
+
+    private var flashButton: some View {
+
+        Button {
+            camera.toggleTorch()
+        } label: {
+
+            VStack(spacing: 6) {
+
+                Image(
+                    systemName: camera.isTorchOn
+                        ? "bolt.fill"
+                        : "bolt.slash.fill"
+                )
+                .font(.title2)
+                .foregroundStyle(Color("AppAccent"))
+                .frame(width: 64, height: 64)
+                .background(Color("AppSurface"))
+                .clipShape(Circle())
+
+                Text("Flash")
+                    .font(.caption)
+                    .foregroundStyle(Color("AppAccent"))
+            }
         }
+        .buttonStyle(.plain)
+    }
+
+    private var captureButton: some View {
+
+        Button {
+            Task {
+                await capturePhotoAndProcess()
+            }
+        } label: {
+
+            ZStack {
+
+                Circle()
+                    .stroke(Color("AppSurface"), lineWidth: 5)
+                    .frame(width: 84, height: 84)
+
+                Circle()
+                    .fill(Color("AppAccent"))
+                    .frame(width: 70, height: 70)
+            }
+            .frame(height: 90)
+        }
+        .buttonStyle(.plain)
+        .disabled(isProcessing || camera.status != .ready)
+    }
+
+    private var uploadButton: some View {
+
+        PhotosPicker(
+            selection: $pickedPhotoItem,
+            matching: .images,
+            photoLibrary: .shared()
+        ) {
+
+            VStack(spacing: 6) {
+
+                Image(systemName: "arrow.up")
+                    .font(.title2.bold())
+                    .foregroundStyle(Color("AppAccent"))
+                    .frame(width: 64, height: 64)
+                    .background(Color("AppSurface"))
+                    .clipShape(Circle())
+
+                Text("Upload")
+                    .font(.caption)
+                    .foregroundStyle(Color("AppAccent"))
+            }
+        }
+        .disabled(isProcessing)
     }
 
     private var modelStatusMessage: some View {
+
         Text(camera.modelStatus.message)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color(hex: "FFFBCF"))
@@ -81,13 +314,23 @@ struct Scan: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(Color(hex: "597226").opacity(0.92))
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: 8,
+                    style: .continuous
+                )
+            )
             // Capped so the HUD chip can't overwhelm the live camera feed.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    private func cameraMessage(iconName: String, title: String) -> some View {
+    private func cameraMessage(
+        iconName: String,
+        title: String
+    ) -> some View {
+
         VStack(spacing: 16) {
+
             Image(systemName: iconName)
                 .font(.system(size: 56, weight: .semibold))
                 .foregroundStyle(Color("AppAccent"))
@@ -99,18 +342,141 @@ struct Scan: View {
                 .padding(.horizontal)
         }
     }
+
+    // Shows the detected item + instructions when live AR has a match,
+    // or a guidance placeholder otherwise.
+    private func currentInfoLabel() -> String {
+
+        let placeholder =
+            "Put the item in front of a clear background so the object detector can detect the item easier"
+
+        guard
+            camera.arAssistEnabled,
+            let topDetection = camera.detections.first
+        else {
+            return placeholder
+        }
+
+        let needle = topDetection.label.lowercased()
+
+        let match = liveInstructionsCache.first { item in
+            item.name.lowercased() == needle
+            ||
+            item.searchKeywords.contains { keyword in
+                keyword.lowercased() == needle
+            }
+        }
+
+        if let match {
+            return "\(match.name): \(match.instructions)"
+        }
+
+        return "\(topDetection.label): Recycle info unavailable"
+    }
+
+    @MainActor
+    private func preloadLiveLookup() async {
+
+        do {
+            liveInstructionsCache = try await firestoreService
+                .fetchAllItems()
+        } catch {
+
+            print(
+                "Failed to preload live scan lookup:",
+                error.localizedDescription
+            )
+        }
+    }
+
+    @MainActor
+    private func capturePhotoAndProcess() async {
+
+        guard !isProcessing else {
+            return
+        }
+
+        isProcessing = true
+        defer { isProcessing = false }
+
+        guard let image = await camera.capturePhoto() else {
+            return
+        }
+
+        await detectAndPresent(image: image)
+    }
+
+    @MainActor
+    private func handlePickedPhoto(_ item: PhotosPickerItem) async {
+
+        guard !isProcessing else {
+            return
+        }
+
+        isProcessing = true
+        defer {
+            isProcessing = false
+            pickedPhotoItem = nil
+        }
+
+        guard
+            let data = try? await item.loadTransferable(type: Data.self),
+            let image = UIImage(data: data)
+        else {
+            return
+        }
+
+        await detectAndPresent(image: image)
+    }
+
+    @MainActor
+    private func detectAndPresent(image: UIImage) async {
+
+        let label = await Task.detached {
+            FrameAnalyzer.detectHighestConfidenceLabel(in: image)
+        }.value
+
+        guard let label else {
+            showNoDetectionAlert = true
+            return
+        }
+
+        scanResult = ScanResult(
+            image: image,
+            label: label
+        )
+    }
+}
+
+struct ScanResult: Identifiable {
+    let id = UUID()
+    let image: UIImage
+    let label: String
 }
 
 @Observable
-private final class CameraModel {
+final class CameraModel {
+
     let session = AVCaptureSession()
     var status: CameraStatus = .loading
     var modelStatus: ModelStatus = .loading
     var detections: [DetectedObject] = []
+    var isTorchOn: Bool = false
+
+    var arAssistEnabled: Bool = false {
+        didSet {
+            frameAnalyzer?.isActive = arAssistEnabled
+            if !arAssistEnabled {
+                detections = []
+            }
+        }
+    }
 
     // AVCaptureSession setup and start/stop calls should stay off the main thread.
     private let sessionQueue = DispatchQueue(label: "BigApp.camera.session")
     private var frameAnalyzer: FrameAnalyzer?
+    private var photoOutput: AVCapturePhotoOutput?
+    private var currentPhotoDelegate: PhotoCaptureDelegate?
     private var isConfigured = false
 
     func start() async {
@@ -166,6 +532,63 @@ private final class CameraModel {
         }
     }
 
+    func toggleTorch() {
+
+        sessionQueue.async { [weak self] in
+
+            guard
+                let self,
+                let device = (session.inputs.first as? AVCaptureDeviceInput)?.device,
+                device.hasTorch
+            else {
+                return
+            }
+
+            let targetMode: AVCaptureDevice.TorchMode =
+                device.torchMode == .on ? .off : .on
+
+            do {
+                try device.lockForConfiguration()
+                device.torchMode = targetMode
+                device.unlockForConfiguration()
+
+                Task { @MainActor in
+                    self.isTorchOn = targetMode == .on
+                }
+
+            } catch {
+                print(
+                    "Torch toggle failed:",
+                    error.localizedDescription
+                )
+            }
+        }
+    }
+
+    @MainActor
+    func capturePhoto() async -> UIImage? {
+
+        guard let photoOutput else {
+            return nil
+        }
+
+        return await withCheckedContinuation { continuation in
+
+            let delegate = PhotoCaptureDelegate { [weak self] image in
+                self?.currentPhotoDelegate = nil
+                continuation.resume(returning: image)
+            }
+
+            // Keep a strong reference so the delegate survives until callback.
+            currentPhotoDelegate = delegate
+
+            sessionQueue.async {
+                let settings = AVCapturePhotoSettings()
+                photoOutput.capturePhoto(with: settings, delegate: delegate)
+            }
+        }
+    }
+
     // iOS aborts camera access requests when the usage description is missing.
     private var hasCameraUsageDescription: Bool {
         guard let description = Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") as? String else {
@@ -191,6 +614,7 @@ private final class CameraModel {
     private func configureDetector() {
         switch FrameAnalyzer.makeYOLOOpenImagesAnalyzer(onDetections: handleDetections(_:)) {
         case .success(let analyzer):
+            analyzer.isActive = arAssistEnabled
             frameAnalyzer = analyzer
             modelStatus = .ready
         case .failure(let status):
@@ -219,6 +643,7 @@ private final class CameraModel {
 
         session.addInput(input)
         addVideoOutput(to: session)
+        addPhotoOutput(to: session)
         return true
     }
 
@@ -237,6 +662,18 @@ private final class CameraModel {
         session.addOutput(output)
     }
 
+    private func addPhotoOutput(to session: AVCaptureSession) {
+
+        let output = AVCapturePhotoOutput()
+
+        guard session.canAddOutput(output) else {
+            return
+        }
+
+        session.addOutput(output)
+        photoOutput = output
+    }
+
     private func defaultCamera() -> AVCaptureDevice? {
         #if targetEnvironment(macCatalyst)
         AVCaptureDevice.default(for: .video)
@@ -248,7 +685,7 @@ private final class CameraModel {
     }
 }
 
-private enum CameraStatus {
+enum CameraStatus {
     case loading
     case ready
     case unavailable
@@ -257,7 +694,7 @@ private enum CameraStatus {
     case failed
 }
 
-private enum ModelStatus: Equatable, Error {
+enum ModelStatus: Equatable, Error {
     case loading
     case ready
     case missingModel
@@ -277,16 +714,51 @@ private enum ModelStatus: Equatable, Error {
     }
 }
 
-private struct DetectedObject: Identifiable, Equatable {
+struct DetectedObject: Identifiable, Equatable {
     let id = UUID()
     let label: String
     let confidence: Float
     let boundingBox: CGRect
 }
 
+// Receives still-photo captures from AVCapturePhotoOutput and decodes to UIImage.
+nonisolated final class PhotoCaptureDelegate: NSObject, @unchecked Sendable, AVCapturePhotoCaptureDelegate {
+
+    private let completion: (UIImage?) -> Void
+
+    init(completion: @escaping (UIImage?) -> Void) {
+        self.completion = completion
+    }
+
+    func photoOutput(
+        _ output: AVCapturePhotoOutput,
+        didFinishProcessingPhoto photo: AVCapturePhoto,
+        error: Error?
+    ) {
+
+        if error != nil {
+            completion(nil)
+            return
+        }
+
+        guard
+            let data = photo.fileDataRepresentation(),
+            let image = UIImage(data: data)
+        else {
+            completion(nil)
+            return
+        }
+
+        completion(image)
+    }
+}
+
 // Runs the YOLO Core ML model on camera frames and converts model output into overlay-friendly detections.
-private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
+nonisolated final class FrameAnalyzer: NSObject, @unchecked Sendable, AVCaptureVideoDataOutputSampleBufferDelegate {
     let queue = DispatchQueue(label: "BigApp.camera.frames")
+
+    // When false, live frames are skipped so Vision inference pauses while AR Assist is off.
+    var isActive: Bool = false
 
     private let request: VNCoreMLRequest
     private let labels: [String]
@@ -313,6 +785,41 @@ private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBuffe
         }
     }
 
+    // Runs detection synchronously on a still image and returns the top-1 label.
+    static func detectHighestConfidenceLabel(in image: UIImage) -> String? {
+
+        guard let cgImage = image.cgImage else {
+            return nil
+        }
+
+        guard let modelURL = Bundle.main.url(forResource: "yolov8n_oiv7", withExtension: "mlmodelc") else {
+            return nil
+        }
+
+        do {
+            let model = try MLModel(contentsOf: modelURL)
+            let visionModel = try VNCoreMLModel(for: model)
+            let request = VNCoreMLRequest(model: visionModel)
+            request.imageCropAndScaleOption = .scaleFill
+
+            let orientation = CGImagePropertyOrientation(image.imageOrientation)
+            let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation)
+            try handler.perform([request])
+
+            let labels = loadOpenImagesLabels()
+            let detections = decodeResults(
+                request.results,
+                labels: labels,
+                limit: 1
+            )
+
+            return detections.first?.label
+
+        } catch {
+            return nil
+        }
+    }
+
     private init(model: VNCoreMLModel, labels: [String], onDetections: @escaping ([DetectedObject]) -> Void) {
         self.labels = labels
         self.onDetections = onDetections
@@ -322,7 +829,7 @@ private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBuffe
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        guard !isProcessingFrame else { return }
+        guard isActive, !isProcessingFrame else { return }
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
 
         isProcessingFrame = true
@@ -332,7 +839,11 @@ private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBuffe
 
         do {
             try handler.perform([request])
-            let detections = recognizedObjects(from: request.results)
+            let detections = FrameAnalyzer.decodeResults(
+                request.results,
+                labels: labels,
+                limit: 1
+            )
             onDetections(detections)
         } catch {
             onDetections([])
@@ -352,23 +863,45 @@ private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBuffe
     }
 
     // Supports both Vision-native detector output and this model's raw MLMultiArray output.
-    private func recognizedObjects(from observations: [Any]?) -> [DetectedObject] {
+    private static func decodeResults(
+        _ observations: [Any]?,
+        labels: [String],
+        limit: Int
+    ) -> [DetectedObject] {
+
         if let observations = observations as? [VNRecognizedObjectObservation] {
-            return recognizedObjects(fromVisionObservations: observations)
+            return decodeVisionObservations(
+                observations,
+                limit: limit
+            )
         }
 
-        guard let feature = observations?.compactMap({ $0 as? VNCoreMLFeatureValueObservation }).first,
-              let multiArray = feature.featureValue.multiArrayValue else {
+        guard
+            let feature = observations?.compactMap({ $0 as? VNCoreMLFeatureValueObservation }).first,
+            let multiArray = feature.featureValue.multiArrayValue
+        else {
             return []
         }
 
-        return decodeYOLOOutput(multiArray)
+        return decodeYOLOOutput(
+            multiArray,
+            labels: labels,
+            limit: limit
+        )
     }
 
-    private func recognizedObjects(fromVisionObservations observations: [VNRecognizedObjectObservation]) -> [DetectedObject] {
+    private static func decodeVisionObservations(
+        _ observations: [VNRecognizedObjectObservation],
+        limit: Int
+    ) -> [DetectedObject] {
+
         observations
-            .compactMap { observation in
-                guard let label = observation.labels.first, label.confidence >= 0.35 else {
+            .compactMap { observation -> DetectedObject? in
+
+                guard
+                    let label = observation.labels.first,
+                    label.confidence >= 0.35
+                else {
                     return nil
                 }
 
@@ -378,12 +911,18 @@ private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBuffe
                     boundingBox: observation.boundingBox
                 )
             }
-            .prefix(8)
+            .sorted { $0.confidence > $1.confidence }
+            .prefix(limit)
             .map { $0 }
     }
 
     // Decodes YOLOv8 raw output shaped like [1, 605, 8400] or [1, 8400, 605].
-    private func decodeYOLOOutput(_ output: MLMultiArray) -> [DetectedObject] {
+    private static func decodeYOLOOutput(
+        _ output: MLMultiArray,
+        labels: [String],
+        limit: Int
+    ) -> [DetectedObject] {
+
         let shape = output.shape.map(\ .intValue)
         guard shape.count == 3 else { return [] }
 
@@ -453,16 +992,25 @@ private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBuffe
             ))
         }
 
-        return nonMaximumSuppression(candidates.sorted { $0.confidence > $1.confidence }, iouThreshold: 0.45, limit: 8)
+        return nonMaximumSuppression(
+            candidates.sorted { $0.confidence > $1.confidence },
+            iouThreshold: 0.45,
+            limit: limit
+        )
     }
 
-    private func value(in output: MLMultiArray, channelFirst: Bool, channel: Int, anchor: Int) -> Float {
+    private static func value(in output: MLMultiArray, channelFirst: Bool, channel: Int, anchor: Int) -> Float {
         let index = channelFirst ? [0, channel, anchor] : [0, anchor, channel]
         return output[index as [NSNumber]].floatValue
     }
 
     // Removes overlapping boxes for the same label, keeping the highest-confidence candidates.
-    private func nonMaximumSuppression(_ detections: [DetectedObject], iouThreshold: CGFloat, limit: Int) -> [DetectedObject] {
+    private static func nonMaximumSuppression(
+        _ detections: [DetectedObject],
+        iouThreshold: CGFloat,
+        limit: Int
+    ) -> [DetectedObject] {
+
         var selected: [DetectedObject] = []
         var remaining = Array(detections.prefix(80))
 
@@ -477,7 +1025,7 @@ private final class FrameAnalyzer: NSObject, AVCaptureVideoDataOutputSampleBuffe
         return selected
     }
 
-    private func intersectionOverUnion(_ first: CGRect, _ second: CGRect) -> CGFloat {
+    private static func intersectionOverUnion(_ first: CGRect, _ second: CGRect) -> CGFloat {
         let intersection = first.intersection(second)
         guard !intersection.isNull else { return 0 }
 
@@ -520,7 +1068,7 @@ private struct DetectionOverlay: View {
         GeometryReader { proxy in
             ForEach(detections) { detection in
                 let rect = overlayRect(for: detection.boundingBox, in: proxy.size)
-                let color = color(for: detection.label)
+                let color = Color.red
 
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .stroke(color, lineWidth: 3)
@@ -552,24 +1100,24 @@ private struct DetectionOverlay: View {
             height: boundingBox.height * size.height
         )
     }
+}
 
-    private func color(for label: String) -> Color {
-        let palette: [Color] = [
-            .red,
-            .blue,
-            .green,
-            .orange,
-            .purple,
-            .pink,
-            .cyan,
-            .yellow
-        ]
-        let index = abs(label.hashValue) % palette.count
-        return palette[index]
+private extension CGImagePropertyOrientation {
+    init(_ orientation: UIImage.Orientation) {
+        switch orientation {
+        case .up: self = .up
+        case .down: self = .down
+        case .left: self = .left
+        case .right: self = .right
+        case .upMirrored: self = .upMirrored
+        case .downMirrored: self = .downMirrored
+        case .leftMirrored: self = .leftMirrored
+        case .rightMirrored: self = .rightMirrored
+        @unknown default: self = .up
+        }
     }
 }
 
 #Preview {
     Scan()
 }
-

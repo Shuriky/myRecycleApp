@@ -34,4 +34,21 @@ final class FirestoreService {
             try document.data(as: RecyclingItem.self)
         }
     }
+
+    // Tries to match a raw detector label (e.g. "Bottle") against a Firestore
+    // item by name or searchKeywords, so Scan Detail can prefill category and
+    // instructions. Returns nil when nothing matches.
+    func findItem(matching label: String) async throws -> RecyclingItem? {
+
+        let items = try await fetchAllItems()
+        let needle = label.lowercased()
+
+        return items.first { item in
+            item.name.lowercased() == needle
+            ||
+            item.searchKeywords.contains { keyword in
+                keyword.lowercased() == needle
+            }
+        }
+    }
 }
