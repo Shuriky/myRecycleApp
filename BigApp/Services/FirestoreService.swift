@@ -12,17 +12,15 @@ final class FirestoreService {
 
     private let db = Firestore.firestore()
 
-    func fetchCategories() async throws -> [String] {
+    func fetchAllItems() async throws -> [RecyclingItem] {
 
         let snapshot = try await db
             .collection("items")
             .getDocuments()
 
-        let categories = snapshot.documents.compactMap { document in
-            document.data()["category"] as? String
+        return try snapshot.documents.map { document in
+            try document.data(as: RecyclingItem.self)
         }
-
-        return Array(Set(categories)).sorted()
     }
 
     func fetchItems(in category: String) async throws -> [RecyclingItem] {

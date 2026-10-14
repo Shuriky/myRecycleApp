@@ -9,21 +9,35 @@ import SwiftUI
 
 struct Browse: View {
 
-    @State private var categories: [String] = []
+    @State private var items: [RecyclingItem] = []
     @State private var searchText = ""
     @State private var isLoading = true
 
     private let firestoreService = FirestoreService()
 
-    private var filteredCategories: [String] {
+    private var categories: [String] {
+        Array(Set(items.map(\.category))).sorted()
+    }
 
-        if searchText.isEmpty {
-            return categories
+    private var matchingItems: [RecyclingItem] {
+
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !trimmed.isEmpty else {
+            return []
         }
 
-        return categories.filter { category in
-            category.localizedCaseInsensitiveContains(searchText)
+        return items.filter { item in
+            item.name.localizedCaseInsensitiveContains(trimmed)
+            ||
+            item.searchKeywords.contains { keyword in
+                keyword.localizedCaseInsensitiveContains(trimmed)
+            }
         }
+    }
+
+    private var isSearching: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -37,7 +51,7 @@ struct Browse: View {
                     spacing: 24
                 ) {
 
-                    Text("Browse Categories")
+                    Text("Browse Item")
                         .font(.largeTitle.bold())
                         .foregroundStyle(Color("AppAccent"))
 
@@ -47,18 +61,13 @@ struct Browse: View {
 
                         ProgressView()
 
+                    } else if isSearching {
+
+                        itemResults
+
                     } else {
 
-                        ForEach(filteredCategories, id: \.self) { category in
-
-                            NavigationLink {
-                                CategoryItemsView(category: category)
-                            } label: {
-
-                                CategoryCard(name: category)
-                            }
-                            .buttonStyle(.plain)
-                        }
+                        categoryList
                     }
                 }
                 .padding(.horizontal, 18)
@@ -70,7 +79,47 @@ struct Browse: View {
                     .ignoresSafeArea()
             )
             .task {
-                await loadCategories()
+                await loadItems()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var categoryList: some View {
+
+        ForEach(categories, id: \.self) { category in
+
+            NavigationLink {
+                CategoryItemsView(category: category)
+            } label: {
+
+                CategoryCard(name: category)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private var itemResults: some View {
+
+        if matchingItems.isEmpty {
+
+            Text("No items match your search.")
+                .font(.title3)
+                .foregroundStyle(Color("AppAccent"))
+                .padding(.top, 20)
+
+        } else {
+
+            ForEach(matchingItems) { item in
+
+                NavigationLink {
+                    ItemDetailView(item: item)
+                } label: {
+
+                    RecyclingItemCard(item: item)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -83,7 +132,7 @@ struct Browse: View {
                 .font(.title2)
 
             TextField(
-                "Search for a category",
+                "Search for an item",
                 text: $searchText
             )
             .font(.title3)
@@ -100,18 +149,18 @@ struct Browse: View {
     }
 
     @MainActor
-    private func loadCategories() async {
+    private func loadItems() async {
 
         do {
-            categories = try await firestoreService
-                .fetchCategories()
+            items = try await firestoreService
+                .fetchAllItems()
 
             isLoading = false
 
         } catch {
 
             print(
-                "Failed to load categories:",
+                "Failed to load items:",
                 error.localizedDescription
             )
 
