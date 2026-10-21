@@ -5,6 +5,7 @@
 //  Created by Hoang Do on 14/10/2026.
 //
 
+import SwiftData
 import SwiftUI
 
 struct ScanDetailView: View {
@@ -15,10 +16,14 @@ struct ScanDetailView: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @Environment(\.modelContext)
+    private var modelContext
+
     @State private var itemName: String
     @State private var recycleDate: Date = Date()
     @State private var category: String = ""
     @State private var instructions: String = ""
+    @State private var isSaved = false
 
     private let firestoreService = FirestoreService()
 
@@ -135,6 +140,29 @@ struct ScanDetailView: View {
                         )
                     }
                 }
+
+                Button {
+                    saveItem()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: isSaved ? "checkmark" : "square.and.arrow.down")
+                            .font(.headline)
+                        Text(isSaved ? "Saved" : "Save to History")
+                            .font(.headline)
+                    }
+                    .foregroundStyle(Color("AppSurface"))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color("AppAccent"))
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: 16,
+                            style: .continuous
+                        )
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(isSaved)
             }
             .foregroundStyle(Color("AppAccent"))
             .padding(.horizontal, 20)
@@ -166,6 +194,18 @@ struct ScanDetailView: View {
 
             content()
         }
+    }
+
+    private func saveItem() {
+        let entry = ScannedItem(
+            itemName: itemName,
+            category: category,
+            instructions: instructions,
+            recycleDate: recycleDate,
+            imageData: image.jpegData(compressionQuality: 0.7)
+        )
+        modelContext.insert(entry)
+        isSaved = true
     }
 
     @MainActor

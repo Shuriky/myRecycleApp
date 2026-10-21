@@ -7,6 +7,7 @@
 
 import SwiftUI
 import FirebaseCore
+import SwiftData
 
 @main
 struct BigAppApp: App {
@@ -19,5 +20,6 @@ struct BigAppApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: ScannedItem.self)
     }
 }
