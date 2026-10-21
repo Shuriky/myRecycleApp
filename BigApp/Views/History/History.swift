@@ -13,91 +13,129 @@ struct History: View {
     @Query(sort: \ScannedItem.recycleDate, order: .reverse)
     private var items: [ScannedItem]
 
+    @State private var searchText = ""
+
+    private var filteredItems: [ScannedItem] {
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return items }
+        return items.filter {
+            $0.itemName.localizedCaseInsensitiveContains(trimmed)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                if items.isEmpty {
-                    emptyState
-                } else {
+                VStack(alignment: .leading, spacing: 24) {
+
+                    Text("Scan History")
+                        .font(.largeTitle.bold())
+                        .foregroundStyle(Color("AppAccent"))
+
+                    searchBar
+
                     VStack(spacing: 12) {
-                        ForEach(items) { item in
+                        ForEach(filteredItems) { item in
                             NavigationLink(destination: HistoryDetailView(item: item)) {
                                 HistoryItemRow(item: item)
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 100)
+
+                    scanMoreFooter
                 }
+                .padding(.horizontal, 18)
+                .padding(.top, 30)
+                .padding(.bottom, 100)
             }
-            .navigationTitle("History")
             .background(Color("AppBackground").ignoresSafeArea())
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "clock.arrow.circlepath")
-                .font(.system(size: 56, weight: .semibold))
-                .foregroundStyle(Color("AppAccent"))
-            Text("No scanned items yet")
-                .font(.headline)
-                .foregroundStyle(Color("AppAccent"))
+    private var searchBar: some View {
+        HStack {
+            Image(systemName: "magnifyingglass")
+                .font(.title2)
+            TextField("Search History", text: $searchText)
+                .font(.title3)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 120)
+        .foregroundStyle(Color("AppAccent"))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .background(Color("AppSurface"))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var scanMoreFooter: some View {
+        HStack {
+            Rectangle()
+                .fill(Color("AppAccent").opacity(0.25))
+                .frame(height: 1)
+
+            VStack(spacing: 8) {
+                Image(systemName: "camera")
+                    .font(.system(size: 32, weight: .regular))
+                    .foregroundStyle(Color("AppAccent").opacity(0.6))
+
+                Text("Try scanning more items!")
+                    .font(.subheadline)
+                    .foregroundStyle(Color("AppAccent").opacity(0.6))
+            }
+            .padding(.horizontal, 12)
+
+            Rectangle()
+                .fill(Color("AppAccent").opacity(0.25))
+                .frame(height: 1)
+        }
+        .padding(.top, 12)
     }
 }
 
 private struct HistoryItemRow: View {
+
     let item: ScannedItem
 
-    var body: some View {
-        HStack(spacing: 14) {
-            if let data = item.imageData, let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 60, height: 60)
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    )
-            } else {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color("AppSurface"))
-                    .frame(width: 60, height: 60)
-                    .overlay(
-                        Image(systemName: "photo")
-                            .foregroundStyle(Color("AppAccent").opacity(0.4))
-                    )
-            }
+    private static let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "d-M-yyyy"
+        return f
+    }()
 
-            VStack(alignment: .leading, spacing: 4) {
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(item.itemName)
-                    .font(.headline)
+                    .font(.title3.bold())
                     .foregroundStyle(Color("AppAccent"))
-                Text(item.category.isEmpty ? "Unknown category" : item.category)
+                    .multilineTextAlignment(.leading)
+
+                Text(Self.dateFormatter.string(from: item.recycleDate))
                     .font(.subheadline)
-                    .foregroundStyle(Color("AppAccent").opacity(0.6))
-                Text(
-                    item.recycleDate.formatted(
-                        date: .abbreviated,
-                        time: .omitted
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(Color("AppAccent").opacity(0.5))
+                    .foregroundStyle(Color("AppAccent"))
             }
 
             Spacer()
 
-            Image(systemName: "chevron.right")
-                .foregroundStyle(Color("AppAccent").opacity(0.4))
+            if let data = item.imageData, let uiImage = UIImage(data: data) {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 72, height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            } else {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color("AppBackground"))
+                    .frame(width: 72, height: 72)
+                    .overlay(
+                        Image(systemName: "photo")
+                            .foregroundStyle(Color("AppAccent").opacity(0.3))
+                    )
+            }
         }
-        .padding(14)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color("AppSurface"))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
     }
 }
