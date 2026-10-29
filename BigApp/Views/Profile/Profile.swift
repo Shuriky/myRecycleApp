@@ -5,14 +5,232 @@
 //  Created by Hoang Do on 29/9/2026.
 //
 
+import SwiftData
 import SwiftUI
 
 struct Profile: View {
+
+    @AppStorage("currentUsername") private var currentUsername: String = ""
+
+    @Query private var scannedItems: [ScannedItem]
+
+    @State private var account: UserAccount?
+    @State private var isLoading = true
+    @State private var isEditing = false
+
+    @State private var editedEmail = ""
+    @State private var editedPassword = ""
+    @State private var editedSuburb = ""
+
+    @State private var errorMessage: String?
+
+    private let userService = UserAccountService()
+
     var body: some View {
-        // Temporary placeholder until the Profile screen is designed.
-        Text("Profile")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+
+                headerSection
+
+                HStack {
+                    Text("Profile Details")
+                        .font(.title2.bold())
+                    Spacer()
+                    Button(isEditing ? "Save" : "Edit") {
+                        if isEditing {
+                            Task { await save() }
+                        } else {
+                            startEditing()
+                        }
+                    }
+                    .font(.title3.bold())
+                }
+
+                detailField(title: "Username") {
+                    Text(account?.username ?? currentUsername)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+
+                detailField(title: "Email") {
+                    if isEditing {
+                        TextField("Email", text: $editedEmail)
+                            .textFieldStyle(.plain)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.emailAddress)
+                            .multilineTextAlignment(.trailing)
+                    } else {
+                        Text(account?.email ?? "")
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+
+                detailField(title: "Password") {
+                    if isEditing {
+                        SecureField("New password", text: $editedPassword)
+                            .textFieldStyle(.plain)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .multilineTextAlignment(.trailing)
+                    } else {
+                        Text(String(repeating: "*", count: 18))
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+
+                detailField(title: "Suburb") {
+                    if isEditing {
+                        Menu {
+                            ForEach(Suburbs.all, id: \.self) { option in
+                                Button(option) { editedSuburb = option }
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Spacer()
+                                Text(editedSuburb.isEmpty ? "Choose Suburb" : editedSuburb)
+                                Image(systemName: "chevron.down")
+                            }
+                            .foregroundStyle(Color("AppAccent"))
+                        }
+                    } else {
+                        Text(account?.suburb ?? "")
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+
+                Button {
+                    signOut()
+                } label: {
+                    Text("Sign Out")
+                        .font(.body.bold())
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.red.opacity(0.12))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 20)
+            }
+            .foregroundStyle(Color("AppAccent"))
+            .padding(.horizontal, 20)
+            .padding(.top, 30)
+            .padding(.bottom, 120)
+        }
+        .background(Color("AppBackground").ignoresSafeArea())
+        .task {
+            await loadAccount()
+        }
+    }
+
+    private var headerSection: some View {
+        HStack(spacing: 16) {
+
+            ZStack(alignment: .bottomTrailing) {
+                Circle()
+                    .fill(Color("AppSurface"))
+                    .frame(width: 120, height: 120)
+                    .overlay {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 60, weight: .semibold))
+                            .foregroundStyle(Color("AppAccent"))
+                    }
+
+                Image(systemName: "camera.fill")
+                    .font(.title3)
+                    .foregroundStyle(Color("AppSurface"))
+                    .frame(width: 36, height: 36)
+                    .background(Color("AppPrimary"))
+                    .clipShape(Circle())
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Welcome back,")
+                    .font(.title3)
+
+                Text(account?.username ?? currentUsername)
+                    .font(.largeTitle.bold())
+
+                Text("Scanned Item(s): \(scannedItems.count)")
+                    .font(.title3)
+            }
+
+            Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private func detailField<Content: View>(
+        title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.title3.bold())
+
+            if isEditing {
+                content()
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .background(Color("AppSurface"))
+                    .clipShape(Capsule())
+            } else {
+                content()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    @MainActor
+    private func loadAccount() async {
+        guard !currentUsername.isEmpty else {
+            isLoading = false
+            return
+        }
+        do {
+            account = try await userService.fetch(username: currentUsername)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isLoading = false
+    }
+
+    private func startEditing() {
+        guard let a = account else { return }
+        editedEmail = a.email
+        editedPassword = ""
+        editedSuburb = a.suburb
+        isEditing = true
+    }
+
+    @MainActor
+    private func save() async {
+        guard var a = account else { return }
+
+        a.email = editedEmail
+        a.suburb = editedSuburb
+        if !editedPassword.isEmpty {
+            a.passwordHash = UserAccountService.hash(password: editedPassword)
+        }
+
+        do {
+            try await userService.update(a)
+            account = a
+            isEditing = false
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func signOut() {
+        currentUsername = ""
     }
 }
-
-
-

@@ -8,19 +8,26 @@
 import SwiftUI
 
 struct ContentView: View {
+
+    @AppStorage("currentUsername") private var currentUsername: String = ""
+
     // Profile is the home screen shown when the app first opens.
     @State private var selectedTab: AppTab = .profile
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            screen(for: selectedTab)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color("AppBackground").ignoresSafeArea())
+        if currentUsername.isEmpty {
+            Login()
+        } else {
+            ZStack(alignment: .bottom) {
+                screen(for: selectedTab)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color("AppBackground").ignoresSafeArea())
 
-            if selectedTab != .scan {
-                AppTabBar(selectedTab: $selectedTab)
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 6)
+                if selectedTab != .scan {
+                    AppTabBar(selectedTab: $selectedTab)
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 6)
+                }
             }
         }
     }
