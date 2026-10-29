@@ -32,8 +32,8 @@ struct Login: View {
                     Text("Sign In")
                         .font(.largeTitle.bold())
 
-                    labeledField(title: "Username") {
-                        TextField("Username", text: $username)
+                    labeledField(title: "Email or Username") {
+                        TextField("Enter Email/Username", text: $username)
                             .textFieldStyle(.plain)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -136,7 +136,7 @@ struct Login: View {
                 if showPassword {
                     TextField("Password", text: $password)
                 } else {
-                    SecureField("Password", text: $password)
+                    SecureField("Enter Password", text: $password)
                 }
             }
             .textFieldStyle(.plain)
@@ -182,7 +182,7 @@ struct Login: View {
 
         do {
             let account = try await userService.login(
-                username: trimmedUsername,
+                identifier: trimmedUsername,
                 password: password
             )
             currentUsername = account.username

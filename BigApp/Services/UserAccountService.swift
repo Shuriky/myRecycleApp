@@ -73,12 +73,29 @@ final class UserAccountService {
         return try doc.data(as: UserAccount.self)
     }
 
+    func fetch(email: String) async throws -> UserAccount? {
+
+        let snapshot = try await db.collection(collectionName)
+            .whereField("email", isEqualTo: email)
+            .limit(to: 1)
+            .getDocuments()
+
+        return try snapshot.documents.first?.data(as: UserAccount.self)
+    }
+
     func login(
-        username: String,
+        identifier: String,
         password: String
     ) async throws -> UserAccount {
 
-        guard let account = try await fetch(username: username) else {
+        let account: UserAccount?
+        if identifier.contains("@") {
+            account = try await fetch(email: identifier)
+        } else {
+            account = try await fetch(username: identifier)
+        }
+
+        guard let account else {
             throw UserAccountError.notFound
         }
 
