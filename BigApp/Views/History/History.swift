@@ -10,6 +10,8 @@ import SwiftUI
 
 struct History: View {
 
+    @Environment(\.modelContext) private var modelContext
+
     @Query(sort: \ScannedItem.recycleDate, order: .reverse)
     private var items: [ScannedItem]
 
@@ -25,31 +27,47 @@ struct History: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+            List {
+                Text("Scan History")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Color("AppAccent"))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 30, leading: 18, bottom: 12, trailing: 18))
 
-                    Text("Scan History")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(Color("AppAccent"))
+                searchBar
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 12, trailing: 18))
 
-                    searchBar
-
-                    VStack(spacing: 12) {
-                        ForEach(filteredItems) { item in
-                            NavigationLink(destination: HistoryDetailView(item: item)) {
-                                HistoryItemRow(item: item)
-                            }
-                            .buttonStyle(.plain)
+                ForEach(filteredItems) { item in
+                    ZStack {
+                        HistoryItemRow(item: item)
+                        NavigationLink(destination: HistoryDetailView(item: item)) {
+                            EmptyView()
                         }
+                        .opacity(0)
                     }
-
-                    scanMoreFooter
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 30)
-                .padding(.bottom, 100)
+                .onDelete(perform: deleteItems)
+
+                scanMoreFooter
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 18, bottom: 100, trailing: 18))
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .background(Color("AppBackground").ignoresSafeArea())
+        }
+    }
+
+    private func deleteItems(at offsets: IndexSet) {
+        for index in offsets {
+            modelContext.delete(filteredItems[index])
         }
     }
 
