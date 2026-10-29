@@ -5,14 +5,13 @@
 //  Created by Hoang Do on 29/9/2026.
 //
 
-import SwiftData
 import SwiftUI
 
 struct Profile: View {
 
     @AppStorage("currentUsername") private var currentUsername: String = ""
 
-    @Query private var scannedItems: [ScannedItem]
+    @Environment(ScannedItemStore.self) private var scannedItemStore
 
     @State private var account: UserAccount?
     @State private var isLoading = true
@@ -158,7 +157,7 @@ struct Profile: View {
                 Text(account?.username ?? currentUsername)
                     .font(.largeTitle.bold())
 
-                Text("Scanned Item(s): \(scannedItems.count)")
+                Text("Scanned Item(s): \(scannedItemStore.items.count)")
                     .font(.title3)
             }
 

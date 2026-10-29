@@ -11,23 +11,35 @@ struct ContentView: View {
 
     @AppStorage("currentUsername") private var currentUsername: String = ""
 
+    @State private var scannedItemStore = ScannedItemStore()
+
     // Profile is the home screen shown when the app first opens.
     @State private var selectedTab: AppTab = .profile
 
     var body: some View {
-        if currentUsername.isEmpty {
-            Login()
-        } else {
-            ZStack(alignment: .bottom) {
-                screen(for: selectedTab)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color("AppBackground").ignoresSafeArea())
+        Group {
+            if currentUsername.isEmpty {
+                Login()
+            } else {
+                ZStack(alignment: .bottom) {
+                    screen(for: selectedTab)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color("AppBackground").ignoresSafeArea())
 
-                if selectedTab != .scan {
-                    AppTabBar(selectedTab: $selectedTab)
-                        .padding(.horizontal, 8)
-                        .padding(.bottom, 6)
+                    if selectedTab != .scan {
+                        AppTabBar(selectedTab: $selectedTab)
+                            .padding(.horizontal, 8)
+                            .padding(.bottom, 6)
+                    }
                 }
+            }
+        }
+        .environment(scannedItemStore)
+        .task(id: currentUsername) {
+            if currentUsername.isEmpty {
+                scannedItemStore.stop()
+            } else {
+                scannedItemStore.start(for: currentUsername)
             }
         }
     }

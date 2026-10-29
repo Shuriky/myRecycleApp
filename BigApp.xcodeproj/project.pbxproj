@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2A9C44B230934D9400FAB2BB /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 2A9C44B130934D9400FAB2BB /* FirebaseStorage */; };
 		2ADA5F96307627CC00722BAC /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 2ADA5F95307627CC00722BAC /* FirebaseFirestore */; };
 /* End PBXBuildFile section */
 
@@ -28,6 +29,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2ADA5F96307627CC00722BAC /* FirebaseFirestore in Frameworks */,
+				2A9C44B230934D9400FAB2BB /* FirebaseStorage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +73,7 @@
 			name = BigApp;
 			packageProductDependencies = (
 				2ADA5F95307627CC00722BAC /* FirebaseFirestore */,
+				2A9C44B130934D9400FAB2BB /* FirebaseStorage */,
 			);
 			productName = BigApp;
 			productReference = 2AA6224E306B9575004778D5 /* BigApp.app */;
@@ -356,6 +359,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		2A9C44B130934D9400FAB2BB /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2AB0A8D8306D08D500E319A6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
+		};
 		2ADA5F95307627CC00722BAC /* FirebaseFirestore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2AB0A8D8306D08D500E319A6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

@@ -5,7 +5,6 @@
 //  Created by Hoang Do on 14/10/2026.
 //
 
-import SwiftData
 import SwiftUI
 
 struct ScanDetailView: View {
@@ -13,19 +12,21 @@ struct ScanDetailView: View {
     let image: UIImage
     let detectedLabel: String
 
+    @AppStorage("currentUsername") private var currentUsername: String = ""
+
     @Environment(\.dismiss)
     private var dismiss
-
-    @Environment(\.modelContext)
-    private var modelContext
 
     @State private var itemName: String
     @State private var recycleDate: Date = Date()
     @State private var category: String = ""
     @State private var instructions: String = ""
     @State private var isSaved = false
+    @State private var isSaving = false
+    @State private var errorMessage: String?
 
     private let firestoreService = FirestoreService()
+    private let scannedItemService = ScannedItemService()
 
     init(image: UIImage, detectedLabel: String) {
         self.image = image
@@ -141,13 +142,24 @@ struct ScanDetailView: View {
                     }
                 }
 
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+
                 Button {
-                    saveItem()
+                    Task { await saveItem() }
                 } label: {
                     HStack(spacing: 8) {
+                        if isSaving {
+                            ProgressView()
+                                .tint(Color("AppSurface"))
+                        }
                         Image(systemName: isSaved ? "checkmark" : "square.and.arrow.down")
                             .font(.headline)
-                        Text(isSaved ? "Saved" : "Save to History")
+                        Text(isSaved ? "Saved" : (isSaving ? "Saving..." : "Save to History"))
                             .font(.headline)
                     }
                     .foregroundStyle(Color("AppSurface"))
@@ -162,7 +174,7 @@ struct ScanDetailView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .disabled(isSaved)
+                .disabled(isSaved || isSaving)
             }
             .foregroundStyle(Color("AppAccent"))
             .padding(.horizontal, 20)
@@ -196,16 +208,32 @@ struct ScanDetailView: View {
         }
     }
 
-    private func saveItem() {
-        let entry = ScannedItem(
-            itemName: itemName,
-            category: category,
-            instructions: instructions,
-            recycleDate: recycleDate,
-            imageData: image.jpegData(compressionQuality: 0.7)
-        )
-        modelContext.insert(entry)
-        isSaved = true
+    @MainActor
+    private func saveItem() async {
+
+        guard !currentUsername.isEmpty else {
+            errorMessage = "You must be signed in to save."
+            return
+        }
+
+        isSaving = true
+        errorMessage = nil
+
+        do {
+            _ = try await scannedItemService.create(
+                for: currentUsername,
+                itemName: itemName,
+                category: category,
+                instructions: instructions,
+                recycleDate: recycleDate,
+                imageData: image.jpegData(compressionQuality: 0.7)
+            )
+            isSaved = true
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+
+        isSaving = false
     }
 
     @MainActor

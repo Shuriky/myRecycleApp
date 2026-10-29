@@ -5,22 +5,22 @@
 //  Created by Hoang Do on 29/9/2026.
 //
 
-import SwiftData
 import SwiftUI
 
 struct History: View {
 
-    @Environment(\.modelContext) private var modelContext
+    @AppStorage("currentUsername") private var currentUsername: String = ""
 
-    @Query(sort: \ScannedItem.recycleDate, order: .reverse)
-    private var items: [ScannedItem]
+    @Environment(ScannedItemStore.self) private var store
 
     @State private var searchText = ""
 
-    private var filteredItems: [ScannedItem] {
+    private let service = ScannedItemService()
+
+    private var filteredItems: [FirestoreScannedItem] {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return items }
-        return items.filter {
+        guard !trimmed.isEmpty else { return store.items }
+        return store.items.filter {
             $0.itemName.localizedCaseInsensitiveContains(trimmed)
         }
     }
@@ -42,7 +42,7 @@ struct History: View {
 
                 ForEach(filteredItems) { item in
                     ZStack {
-                        HistoryItemRow(item: item)
+                        HistoryItemRow(item: item, username: currentUsername)
                         NavigationLink(destination: HistoryDetailView(item: item)) {
                             EmptyView()
                         }
@@ -62,12 +62,6 @@ struct History: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Color("AppBackground").ignoresSafeArea())
-        }
-    }
-
-    private func deleteItems(at offsets: IndexSet) {
-        for index in offsets {
-            modelContext.delete(filteredItems[index])
         }
     }
 
@@ -108,11 +102,22 @@ struct History: View {
         }
         .padding(.top, 12)
     }
+
+    private func deleteItems(at offsets: IndexSet) {
+        let targets = offsets.map { filteredItems[$0] }
+        let username = currentUsername
+        Task {
+            for item in targets {
+                try? await service.delete(for: username, item)
+            }
+        }
+    }
 }
 
 private struct HistoryItemRow: View {
 
-    let item: ScannedItem
+    let item: FirestoreScannedItem
+    let username: String
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -135,25 +140,38 @@ private struct HistoryItemRow: View {
 
             Spacer()
 
-            if let data = item.imageData, let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 72, height: 72)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            } else {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color("AppBackground"))
-                    .frame(width: 72, height: 72)
-                    .overlay(
-                        Image(systemName: "photo")
-                            .foregroundStyle(Color("AppAccent").opacity(0.3))
-                    )
-            }
+            thumbnail
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color("AppSurface"))
         .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+
+    @ViewBuilder
+    private var thumbnail: some View {
+        if
+            let id = item.id,
+            let url = LocalImageStore.url(for: username, id: id),
+            let uiImage = UIImage(contentsOfFile: url.path)
+        {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        } else {
+            placeholder
+        }
+    }
+
+    private var placeholder: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(Color("AppBackground"))
+            .frame(width: 72, height: 72)
+            .overlay(
+                Image(systemName: "photo")
+                    .foregroundStyle(Color("AppAccent").opacity(0.3))
+            )
     }
 }

@@ -5,15 +5,15 @@
 //  Created by Hoang Do on 21/10/2026.
 //
 
-import SwiftData
 import SwiftUI
 
 struct HistoryDetailView: View {
 
-    @Environment(\.modelContext) private var modelContext
+    @AppStorage("currentUsername") private var currentUsername: String = ""
+
     @Environment(\.dismiss) private var dismiss
 
-    let item: ScannedItem
+    let item: FirestoreScannedItem
 
     @State private var showDeleteConfirmation = false
     @State private var isEditing = false
@@ -21,6 +21,9 @@ struct HistoryDetailView: View {
     @State private var editedCategory: String = ""
     @State private var editedInstructions: String = ""
     @State private var editedRecycleDate: Date = Date()
+    @State private var errorMessage: String?
+
+    private let service = ScannedItemService()
 
     var body: some View {
         ScrollView {
@@ -38,7 +41,7 @@ struct HistoryDetailView: View {
 
                     Button {
                         if isEditing {
-                            saveChanges()
+                            Task { await saveChanges() }
                         } else {
                             startEditing()
                         }
@@ -67,20 +70,7 @@ struct HistoryDetailView: View {
                         .font(.largeTitle.bold())
                 }
 
-                if let data = item.imageData, let uiImage = UIImage(data: data) {
-                    Image(uiImage: uiImage)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 320)
-                        .background(.white)
-                        .clipShape(
-                            RoundedRectangle(
-                                cornerRadius: 24,
-                                style: .continuous
-                            )
-                        )
-                }
+                imageSection
 
                 infoSection(title: "Recycle Date", showsEditingBox: false) {
                     if isEditing {
@@ -125,6 +115,13 @@ struct HistoryDetailView: View {
                     }
                 }
 
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+
                 if !isEditing {
                     Button(role: .destructive) {
                         showDeleteConfirmation = true
@@ -153,8 +150,7 @@ struct HistoryDetailView: View {
             titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive) {
-                modelContext.delete(item)
-                dismiss()
+                Task { await deleteItem() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -162,20 +158,26 @@ struct HistoryDetailView: View {
         }
     }
 
-    private func startEditing() {
-        editedItemName = item.itemName
-        editedCategory = item.category
-        editedInstructions = item.instructions
-        editedRecycleDate = item.recycleDate
-        isEditing = true
-    }
-
-    private func saveChanges() {
-        item.itemName = editedItemName
-        item.category = editedCategory
-        item.instructions = editedInstructions
-        item.recycleDate = editedRecycleDate
-        isEditing = false
+    @ViewBuilder
+    private var imageSection: some View {
+        if
+            let id = item.id,
+            let url = LocalImageStore.url(for: currentUsername, id: id),
+            let uiImage = UIImage(contentsOfFile: url.path)
+        {
+            Image(uiImage: uiImage)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
+                .frame(height: 320)
+                .background(.white)
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 24,
+                        style: .continuous
+                    )
+                )
+        }
     }
 
     @ViewBuilder
@@ -205,6 +207,40 @@ struct HistoryDetailView: View {
                 content()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
+    }
+
+    private func startEditing() {
+        editedItemName = item.itemName
+        editedCategory = item.category
+        editedInstructions = item.instructions
+        editedRecycleDate = item.recycleDate
+        isEditing = true
+    }
+
+    @MainActor
+    private func saveChanges() async {
+        var updated = item
+        updated.itemName = editedItemName
+        updated.category = editedCategory
+        updated.instructions = editedInstructions
+        updated.recycleDate = editedRecycleDate
+
+        do {
+            try await service.update(for: currentUsername, updated)
+            isEditing = false
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func deleteItem() async {
+        do {
+            try await service.delete(for: currentUsername, item)
+            dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }
