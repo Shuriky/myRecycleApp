@@ -10,7 +10,7 @@ import SwiftUI
 struct ScanDetailView: View {
 
     let image: UIImage
-    let detectedLabel: String
+    let detection: ScanDetection
 
     @AppStorage("currentUsername") private var currentUsername: String = ""
 
@@ -19,19 +19,20 @@ struct ScanDetailView: View {
 
     @State private var itemName: String
     @State private var recycleDate: Date = Date()
-    @State private var category: String = ""
-    @State private var instructions: String = ""
+    @State private var category: String
+    @State private var instructions: String
     @State private var isSaved = false
     @State private var isSaving = false
     @State private var errorMessage: String?
 
-    private let firestoreService = FirestoreService()
     private let scannedItemService = ScannedItemService()
 
-    init(image: UIImage, detectedLabel: String) {
+    init(image: UIImage, detection: ScanDetection) {
         self.image = image
-        self.detectedLabel = detectedLabel
-        _itemName = State(initialValue: detectedLabel)
+        self.detection = detection
+        _itemName = State(initialValue: detection.itemName)
+        _category = State(initialValue: detection.category)
+        _instructions = State(initialValue: detection.instructions)
     }
 
     var body: some View {
@@ -58,6 +59,16 @@ struct ScanDetailView: View {
 
                 Text(itemName)
                     .font(.largeTitle.bold())
+
+                Label(
+                    detection.source == .cloud
+                        ? "Suggested by AI. Check the details before saving."
+                        : "AI unavailable, detected with the on-device model.",
+                    systemImage: detection.source == .cloud
+                        ? "sparkles"
+                        : "iphone"
+                )
+                .font(.footnote)
 
                 Image(uiImage: image)
                     .resizable()
@@ -185,9 +196,6 @@ struct ScanDetailView: View {
             Color("AppBackground")
                 .ignoresSafeArea()
         )
-        .task {
-            await prefillFromFirestore()
-        }
     }
 
     @ViewBuilder
@@ -234,29 +242,5 @@ struct ScanDetailView: View {
         }
 
         isSaving = false
-    }
-
-    @MainActor
-    private func prefillFromFirestore() async {
-
-        do {
-            guard
-                let match = try await firestoreService
-                    .findItem(matching: detectedLabel)
-            else {
-                return
-            }
-
-            itemName = match.name
-            category = match.category
-            instructions = match.instructions
-
-        } catch {
-
-            print(
-                "Failed to prefill scan detail:",
-                error.localizedDescription
-            )
-        }
     }
 }

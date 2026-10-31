@@ -24,6 +24,7 @@ struct Scan: View {
     @State private var liveInstructionsCache: [RecyclingItem] = []
 
     private let firestoreService = FirestoreService()
+    private let detectionService = ScanDetectionService()
 
     var body: some View {
 
@@ -74,7 +75,7 @@ struct Scan: View {
         .sheet(item: $scanResult) { result in
             ScanDetailView(
                 image: result.image,
-                detectedLabel: result.label
+                detection: result.detection
             )
         }
     }
@@ -432,18 +433,20 @@ struct Scan: View {
     @MainActor
     private func detectAndPresent(image: UIImage) async {
 
-        let label = await Task.detached {
-            FrameAnalyzer.detectHighestConfidenceLabel(in: image)
-        }.value
+        // Gemini first, on-device YOLO if offline. The live AR overlay is unaffected.
+        let detection = await detectionService.detect(
+            in: image,
+            catalogue: liveInstructionsCache
+        )
 
-        guard let label else {
+        guard let detection else {
             showNoDetectionAlert = true
             return
         }
 
         scanResult = ScanResult(
             image: image,
-            label: label
+            detection: detection
         )
     }
 }
@@ -451,7 +454,7 @@ struct Scan: View {
 struct ScanResult: Identifiable {
     let id = UUID()
     let image: UIImage
-    let label: String
+    let detection: ScanDetection
 }
 
 @Observable
