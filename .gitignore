@@ -1,0 +1,16 @@
+# Secrets — never commit API keys
+BigApp/Secrets.swift
+BigApp/Secrets.xcconfig
+*.xcconfig.local
+
+# Xcode user state
+**/xcuserdata/
+**/*.xcuserstate
+
+# Build artifacts
+build/
+DerivedData/
+*.xcarchive
+
+# macOS
+.DS_Store

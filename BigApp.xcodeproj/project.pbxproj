@@ -8,11 +8,15 @@
 
 /* Begin PBXBuildFile section */
 		2A9C44B230934D9400FAB2BB /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 2A9C44B130934D9400FAB2BB /* FirebaseStorage */; };
+		2ACDB62C3096339C0031F342 /* FirebaseAI in Frameworks */ = {isa = PBXBuildFile; productRef = 2ACDB62B3096339C0031F342 /* FirebaseAI */; };
+		2ACDB62E309636AA0031F342 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 2ACDB62D309636AA0031F342 /* FirebaseAppCheck */; };
+		2ACDB638309643D50031F342 /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ACDB637309643D50031F342 /* Secrets.swift */; };
 		2ADA5F96307627CC00722BAC /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 2ADA5F95307627CC00722BAC /* FirebaseFirestore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		2AA6224E306B9575004778D5 /* BigApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BigApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2ACDB637309643D50031F342 /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -28,8 +32,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2ACDB62E309636AA0031F342 /* FirebaseAppCheck in Frameworks */,
 				2ADA5F96307627CC00722BAC /* FirebaseFirestore in Frameworks */,
 				2A9C44B230934D9400FAB2BB /* FirebaseStorage in Frameworks */,
+				2ACDB62C3096339C0031F342 /* FirebaseAI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -42,6 +48,7 @@
 				2A9299E6306B8906002E5716 /* BigApp */,
 				2AA6224E306B9575004778D5 /* BigApp.app */,
 				2ADA5F94307627CC00722BAC /* Frameworks */,
+				2ACDB637309643D50031F342 /* Secrets.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -74,6 +81,8 @@
 			packageProductDependencies = (
 				2ADA5F95307627CC00722BAC /* FirebaseFirestore */,
 				2A9C44B130934D9400FAB2BB /* FirebaseStorage */,
+				2ACDB62B3096339C0031F342 /* FirebaseAI */,
+				2ACDB62D309636AA0031F342 /* FirebaseAppCheck */,
 			);
 			productName = BigApp;
 			productReference = 2AA6224E306B9575004778D5 /* BigApp.app */;
@@ -131,6 +140,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2ACDB638309643D50031F342 /* Secrets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -189,10 +199,12 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_KEY_ANTHROPIC_API_KEY = "$(ANTHROPIC_API_KEY)";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
+				NEW_SETTING = "";
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
@@ -246,10 +258,13 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_KEY_ANTHROPIC_API_KEY = "$(ANTHROPIC_API_KEY)";
+				"INFOPLIST_KEY_ANTHROPIC_API_KEY[arch=*]" = "$(ANTHROPIC_API_KEY)";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
+				NEW_SETTING = "";
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
@@ -258,6 +273,8 @@
 		};
 		2A9299F0306B8909002E5716 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 2A9299E6306B8906002E5716 /* BigApp */;
+			baseConfigurationReferenceRelativePath = Secrets.xcconfig;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -266,8 +283,8 @@
 				DEVELOPMENT_TEAM = BHZ6R4UBDX;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "BigApp needs camera access to scan items.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "myRecycleApp uses your location to find recycling centers near you.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "myRecycleApp uses your device camera to scan items.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "myRecycleApp uses your device location to find recycling centers near you.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -292,6 +309,8 @@
 		};
 		2A9299F1306B8909002E5716 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 2A9299E6306B8906002E5716 /* BigApp */;
+			baseConfigurationReferenceRelativePath = Secrets.xcconfig;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -300,8 +319,8 @@
 				DEVELOPMENT_TEAM = BHZ6R4UBDX;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "BigApp needs camera access to scan items.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "myRecycleApp uses your location to find recycling centers near you.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "myRecycleApp uses your device camera to scan items.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "myRecycleApp uses your device location to find recycling centers near you.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -363,6 +382,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2AB0A8D8306D08D500E319A6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseStorage;
+		};
+		2ACDB62B3096339C0031F342 /* FirebaseAI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2AB0A8D8306D08D500E319A6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAI;
+		};
+		2ACDB62D309636AA0031F342 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2AB0A8D8306D08D500E319A6 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
 		};
 		2ADA5F95307627CC00722BAC /* FirebaseFirestore */ = {
 			isa = XCSwiftPackageProductDependency;
