@@ -10,6 +10,8 @@ import SwiftUI
 struct Profile: View {
 
     @AppStorage("currentUsername") private var currentUsername: String = ""
+    @AppStorage(CloudScanConsent.storageKey)
+    private var consentRaw: String = CloudScanConsent.unknown.rawValue
 
     @Environment(ScannedItemStore.self) private var scannedItemStore
 
@@ -104,6 +106,8 @@ struct Profile: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
 
+                cloudScanningSection
+
                 Button {
                     signOut()
                 } label: {
@@ -127,6 +131,35 @@ struct Profile: View {
         .task {
             await loadAccount()
         }
+    }
+
+    private var cloudScanningSection: some View {
+
+        VStack(alignment: .leading, spacing: 10) {
+
+            Text("Privacy")
+                .font(.title2.bold())
+
+            Toggle(isOn: Binding(
+                get: { consentRaw == CloudScanConsent.granted.rawValue },
+                set: { newValue in
+                    consentRaw = newValue
+                        ? CloudScanConsent.granted.rawValue
+                        : CloudScanConsent.denied.rawValue
+                }
+            )) {
+                Text("Use cloud scanning")
+                    .font(.body)
+            }
+            .tint(Color("AppPrimary"))
+
+            Text(
+                "Sends scanned photos to Anthropic (makers of Claude) for a more accurate identification. If off, only the on-device model is used."
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .padding(.top, 10)
     }
 
     private var headerSection: some View {

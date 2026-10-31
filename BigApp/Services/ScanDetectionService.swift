@@ -41,8 +41,16 @@ final class ScanDetectionService {
     // Returns nil when no recyclable object could be found in the photo.
     func detect(
         in image: UIImage,
-        catalogue: [RecyclingItem]
+        catalogue: [RecyclingItem],
+        allowCloud: Bool
     ) async -> ScanDetection? {
+
+        guard allowCloud else {
+            return await detectOnDevice(
+                in: image,
+                catalogue: catalogue
+            )
+        }
 
         let categories = Array(Set(catalogue.map(\.category))).sorted()
 

@@ -23,6 +23,11 @@ struct Scan: View {
     @State private var showNoDetectionAlert = false
     @State private var liveInstructionsCache: [RecyclingItem] = []
 
+    @AppStorage(CloudScanConsent.storageKey)
+    private var consentRaw: String = CloudScanConsent.unknown.rawValue
+    @State private var pendingConsentImage: UIImage?
+    @State private var showingConsentAlert = false
+
     private let firestoreService = FirestoreService()
     private let detectionService = ScanDetectionService()
 
@@ -71,6 +76,30 @@ struct Scan: View {
 
         } message: {
             Text("No object detected, try a different image")
+        }
+        .alert(
+            "Use cloud scanning?",
+            isPresented: $showingConsentAlert
+        ) {
+
+            Button("Use cloud (more accurate)") {
+                consentRaw = CloudScanConsent.granted.rawValue
+                runPendingDetection(allowCloud: true)
+            }
+
+            Button("Keep on-device only") {
+                consentRaw = CloudScanConsent.denied.rawValue
+                runPendingDetection(allowCloud: false)
+            }
+
+            Button("Cancel", role: .cancel) {
+                pendingConsentImage = nil
+            }
+
+        } message: {
+            Text(
+                "To identify items more accurately, this app can send your photo to Anthropic (makers of Claude) for a one-time analysis. The photo is not used to train AI models and is retained for a short period for abuse detection only. If you decline, scanning uses the on-device model only — faster and private, but less accurate. You can change this later in Profile."
+            )
         }
         .sheet(item: $scanResult) { result in
             ScanDetailView(
@@ -433,10 +462,29 @@ struct Scan: View {
     @MainActor
     private func detectAndPresent(image: UIImage) async {
 
-        // Gemini first, on-device YOLO if offline. The live AR overlay is unaffected.
+        let consent = CloudScanConsent(rawValue: consentRaw) ?? .unknown
+
+        switch consent {
+        case .unknown:
+            // Hold the image, surface the consent alert, resume after the user decides.
+            pendingConsentImage = image
+            showingConsentAlert = true
+
+        case .granted:
+            await runDetection(image: image, allowCloud: true)
+
+        case .denied:
+            await runDetection(image: image, allowCloud: false)
+        }
+    }
+
+    @MainActor
+    private func runDetection(image: UIImage, allowCloud: Bool) async {
+
         let detection = await detectionService.detect(
             in: image,
-            catalogue: liveInstructionsCache
+            catalogue: liveInstructionsCache,
+            allowCloud: allowCloud
         )
 
         guard let detection else {
@@ -448,6 +496,22 @@ struct Scan: View {
             image: image,
             detection: detection
         )
+    }
+
+    // Called from the consent alert buttons once the user has made a choice.
+    private func runPendingDetection(allowCloud: Bool) {
+
+        guard let image = pendingConsentImage else {
+            return
+        }
+
+        pendingConsentImage = nil
+
+        Task { @MainActor in
+            isProcessing = true
+            await runDetection(image: image, allowCloud: allowCloud)
+            isProcessing = false
+        }
     }
 }
 
