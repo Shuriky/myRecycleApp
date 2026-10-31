@@ -11,11 +11,15 @@ import CoreLocation
 
 struct CenterMap: View {
 
+    @AppStorage("currentUsername") private var currentUsername: String = ""
+
     @StateObject private var locationManager =
         LocationManager()
 
     private let searchService =
         RecyclingCenterSearchService()
+
+    private let userService = UserAccountService()
 
     @State private var recyclingCenters:
         [RecyclingCenter] = []
@@ -26,6 +30,8 @@ struct CenterMap: View {
     @State private var hasLoadedCenters = false
 
     @State private var isLoading = false
+
+    @State private var isUsingPostcodeFallback = false
 
     var body: some View {
 
@@ -95,6 +101,29 @@ struct CenterMap: View {
                 )
             }
         }
+        .onChange(
+            of: locationManager.authorizationStatus
+        ) { _, newStatus in
+
+            switch newStatus {
+
+            case .denied,
+                 .restricted:
+
+                guard !hasLoadedCenters else {
+                    return
+                }
+
+                hasLoadedCenters = true
+
+                Task {
+                    await loadFromUserPostcode()
+                }
+
+            default:
+                break
+            }
+        }
     }
 
     private var mapSection: some View {
@@ -151,15 +180,14 @@ struct CenterMap: View {
     @ViewBuilder
     private var centerListSection: some View {
 
-        switch locationManager
-            .authorizationStatus {
+        VStack(
+            alignment: .leading,
+            spacing: 12
+        ) {
 
-        case .denied,
-             .restricted:
-
-            locationPermissionDeniedView
-
-        default:
+            if isUsingPostcodeFallback {
+                postcodeFallbackNotice
+            }
 
             if isLoading {
 
@@ -194,57 +222,21 @@ struct CenterMap: View {
         }
     }
 
-    private var locationPermissionDeniedView:
-        some View {
+    private var postcodeFallbackNotice: some View {
 
-        VStack(
-            alignment: .leading,
-            spacing: 12
-        ) {
-
-            Text("Location Access Required")
-                .font(.headline)
-
-            Text(
-                """
-                Enable location access to find \
-                recycling centers near you.
-                """
-            )
-
-            Button("Open Settings") {
-
-                guard
-                    let settingsURL = URL(
-                        string:
-                            UIApplication
-                            .openSettingsURLString
-                    )
-                else {
-                    return
-                }
-
-                UIApplication.shared.open(
-                    settingsURL
-                )
-            }
-            .fontWeight(.semibold)
-        }
-        .foregroundStyle(
-            Color("AppAccent")
+        Text(
+            "Location access is off, so results are based on your registered suburb."
         )
-        .padding()
+        .font(.footnote)
+        .foregroundStyle(Color("AppAccent"))
+        .padding(14)
         .frame(
             maxWidth: .infinity,
             alignment: .leading
         )
-        .background(
-            Color("AppSurface")
-        )
+        .background(Color("AppSurface"))
         .clipShape(
-            RoundedRectangle(
-                cornerRadius: 22
-            )
+            RoundedRectangle(cornerRadius: 16)
         )
     }
 
@@ -274,6 +266,72 @@ struct CenterMap: View {
             )
 
         isLoading = false
+    }
+
+    // Falls back to the user's registered suburb/postcode when
+    // location permission is denied, so the map and the nearby
+    // list can still render useful results.
+    @MainActor
+    private func loadFromUserPostcode() async {
+
+        guard !currentUsername.isEmpty else {
+            return
+        }
+
+        isLoading = true
+        isUsingPostcodeFallback = true
+
+        do {
+            guard
+                let account = try await userService.fetch(
+                    username: currentUsername
+                ),
+                let postcode = account.suburb
+                    .split(separator: " ")
+                    .last
+            else {
+                isLoading = false
+                return
+            }
+
+            guard
+                let request = MKGeocodingRequest(
+                    addressString: "\(postcode), Australia"
+                )
+            else {
+                isLoading = false
+                return
+            }
+
+            let mapItems: [MKMapItem] = try await withCheckedThrowingContinuation { continuation in
+                request.getMapItems { items, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume(returning: items ?? [])
+                    }
+                }
+            }
+
+            guard let location = mapItems.first?.location else {
+                isLoading = false
+                return
+            }
+
+            centerMap(on: location)
+            isLoading = false
+
+            await loadRecyclingCenters(near: location)
+
+        } catch {
+
+            print(
+                "Postcode fallback failed:",
+                error.localizedDescription
+            )
+
+            isLoading = false
+        }
     }
 }
 
