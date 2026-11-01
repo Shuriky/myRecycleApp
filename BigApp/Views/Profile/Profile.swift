@@ -24,6 +24,7 @@ struct Profile: View {
     @State private var editedSuburb = ""
 
     @State private var errorMessage: String?
+    @State private var showAbout = false
 
     private let userService = UserAccountService()
 
@@ -140,6 +141,21 @@ struct Profile: View {
                 cloudScanningSection
 
                 Button {
+                    showAbout = true
+                } label: {
+                    Label("About myRecycleApp", systemImage: "info.circle")
+                        .font(.body.bold())
+                        .foregroundStyle(Color("AppAccent"))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color("AppSurface"))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 20)
+                .accessibilityHint("Shows app, developer, and acknowledgement information")
+
+                Button {
                     signOut()
                 } label: {
                     Text("Sign Out")
@@ -151,7 +167,6 @@ struct Profile: View {
                         .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 20)
             }
             .foregroundStyle(Color("AppAccent"))
             .padding(.horizontal, 20)
@@ -161,6 +176,9 @@ struct Profile: View {
         .background(Color("AppBackground").ignoresSafeArea())
         .task {
             await loadAccount()
+        }
+        .sheet(isPresented: $showAbout) {
+            AboutView()
         }
     }
 
@@ -309,3 +327,4 @@ struct Profile: View {
         currentUsername = ""
     }
 }
+
