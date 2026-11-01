@@ -10,13 +10,11 @@
 		2A9C44B230934D9400FAB2BB /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = 2A9C44B130934D9400FAB2BB /* FirebaseStorage */; };
 		2ACDB62C3096339C0031F342 /* FirebaseAI in Frameworks */ = {isa = PBXBuildFile; productRef = 2ACDB62B3096339C0031F342 /* FirebaseAI */; };
 		2ACDB62E309636AA0031F342 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 2ACDB62D309636AA0031F342 /* FirebaseAppCheck */; };
-		2ACDB638309643D50031F342 /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ACDB637309643D50031F342 /* Secrets.swift */; };
 		2ADA5F96307627CC00722BAC /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 2ADA5F95307627CC00722BAC /* FirebaseFirestore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		2AA6224E306B9575004778D5 /* BigApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BigApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		2ACDB637309643D50031F342 /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -48,7 +46,6 @@
 				2A9299E6306B8906002E5716 /* BigApp */,
 				2AA6224E306B9575004778D5 /* BigApp.app */,
 				2ADA5F94307627CC00722BAC /* Frameworks */,
-				2ACDB637309643D50031F342 /* Secrets.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -69,6 +66,7 @@
 				2A9299E0306B8906002E5716 /* Sources */,
 				2A9299E1306B8906002E5716 /* Frameworks */,
 				2A9299E2306B8906002E5716 /* Resources */,
+				2A42659D30977DE30051CF0A /* Inject API Key into Info.plist */,
 			);
 			buildRules = (
 			);
@@ -135,12 +133,34 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		2A42659D30977DE30051CF0A /* Inject API Key into Info.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/BigApp/Secrets.xcconfig",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Inject API Key into Info.plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\nset -e\nif [ -z \"${ANTHROPIC_API_KEY}\" ] || [ \"${ANTHROPIC_API_KEY}\" = \"PASTE_YOUR_KEY_HERE\" ]; then\n    echo \"warning: ANTHROPIC_API_KEY is not set — fill it in BigApp/Secrets.xcconfig\"\n    exit 0\nfi\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n/usr/libexec/PlistBuddy -c \"Add :ANTHROPIC_API_KEY string ${ANTHROPIC_API_KEY}\" \"${PLIST}\" 2>/dev/null \\\n    || /usr/libexec/PlistBuddy -c \"Set :ANTHROPIC_API_KEY ${ANTHROPIC_API_KEY}\" \"${PLIST}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		2A9299E0306B8906002E5716 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2ACDB638309643D50031F342 /* Secrets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -282,6 +302,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = BHZ6R4UBDX;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = myRecycleApp;
 				INFOPLIST_KEY_NSCameraUsageDescription = "myRecycleApp uses your device camera to scan items.";
@@ -319,6 +340,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = BHZ6R4UBDX;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = myRecycleApp;
 				INFOPLIST_KEY_NSCameraUsageDescription = "myRecycleApp uses your device camera to scan items.";

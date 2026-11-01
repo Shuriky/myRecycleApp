@@ -1,5 +1,4 @@
 # Secrets — never commit API keys
-BigApp/Secrets.swift
 BigApp/Secrets.xcconfig
 *.xcconfig.local
 
