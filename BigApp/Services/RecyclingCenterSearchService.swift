@@ -11,14 +11,16 @@ import CoreLocation
 
 struct RecyclingCenterSearchService {
 
+    private static let searchRadiusMeters: CLLocationDistance = 15000
+
     func searchNearby(
         from userLocation: CLLocation
     ) async -> [RecyclingCenter] {
 
         let searchRegion = MKCoordinateRegion(
             center: userLocation.coordinate,
-            latitudinalMeters: 15000,
-            longitudinalMeters: 15000
+            latitudinalMeters: Self.searchRadiusMeters * 2,
+            longitudinalMeters: Self.searchRadiusMeters * 2
         )
 
         let searchTerms = [
@@ -79,9 +81,9 @@ struct RecyclingCenterSearchService {
             )
         }
 
-        return centers.sorted {
-            $0.distance < $1.distance
-        }
+        return centers
+            .filter { $0.distance <= Self.searchRadiusMeters }
+            .sorted { $0.distance < $1.distance }
     }
 
     private func removeDuplicates(
