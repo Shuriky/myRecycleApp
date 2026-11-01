@@ -178,6 +178,7 @@ struct Login: View {
 
         guard !trimmedUsername.isEmpty, !password.isEmpty else {
             errorMessage = "Please enter your username and password."
+            Haptics.error()
             return
         }
 
@@ -190,8 +191,10 @@ struct Login: View {
                 password: password
             )
             currentUsername = account.username
+            Haptics.success()
         } catch {
             errorMessage = error.localizedDescription
+            Haptics.error()
         }
 
         isLoading = false

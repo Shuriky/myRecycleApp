@@ -29,15 +29,7 @@ struct CategoryItemsView: View {
             ) {
 
                 HStack {
-
-                    Button {
-                        dismiss()
-                    } label: {
-
-                        Image(systemName: "chevron.left")
-                            .font(.title)
-                    }
-
+                    BackButton { dismiss() }
                     Spacer()
                 }
 

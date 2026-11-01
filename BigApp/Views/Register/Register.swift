@@ -194,16 +194,19 @@ struct Register: View {
             !confirmPassword.isEmpty
         else {
             errorMessage = "Please fill in all required fields."
+            Haptics.error()
             return
         }
 
         guard passwordRequirementsMet else {
             errorMessage = "Password does not meet the requirements."
+            Haptics.error()
             return
         }
 
         guard password == confirmPassword else {
             errorMessage = "Passwords do not match."
+            Haptics.error()
             return
         }
 
@@ -217,8 +220,10 @@ struct Register: View {
                 suburb: suburb
             )
             currentUsername = account.username
+            Haptics.success()
         } catch {
             errorMessage = error.localizedDescription
+            Haptics.error()
         }
 
         isLoading = false

@@ -24,17 +24,7 @@ struct ItemDetailView: View {
             ) {
 
                 HStack {
-
-                    Button {
-                        dismiss()
-                    } label: {
-
-                        Image(
-                            systemName: "xmark"
-                        )
-                        .font(.title)
-                    }
-
+                    CloseButton { dismiss() }
                     Spacer()
                 }
 

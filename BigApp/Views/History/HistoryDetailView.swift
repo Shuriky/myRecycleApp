@@ -30,12 +30,7 @@ struct HistoryDetailView: View {
             VStack(alignment: .leading, spacing: 20) {
 
                 HStack {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.title)
-                    }
+                    BackButton { dismiss() }
 
                     Spacer()
 
@@ -236,8 +231,10 @@ struct HistoryDetailView: View {
         do {
             try await service.update(for: currentUsername, updated)
             isEditing = false
+            Haptics.success()
         } catch {
             errorMessage = error.localizedDescription
+            Haptics.error()
         }
     }
 
@@ -245,9 +242,11 @@ struct HistoryDetailView: View {
     private func deleteItem() async {
         do {
             try await service.delete(for: currentUsername, item)
+            Haptics.success()
             dismiss()
         } catch {
             errorMessage = error.localizedDescription
+            Haptics.error()
         }
     }
 }

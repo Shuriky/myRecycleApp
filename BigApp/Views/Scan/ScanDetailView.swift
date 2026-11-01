@@ -45,15 +45,7 @@ struct ScanDetailView: View {
             ) {
 
                 HStack {
-
-                    Button {
-                        dismiss()
-                    } label: {
-
-                        Image(systemName: "xmark")
-                            .font(.title)
-                    }
-
+                    CloseButton { dismiss() }
                     Spacer()
                 }
 
@@ -225,6 +217,7 @@ struct ScanDetailView: View {
 
         guard !currentUsername.isEmpty else {
             errorMessage = "You must be signed in to save."
+            Haptics.error()
             return
         }
 
@@ -241,8 +234,10 @@ struct ScanDetailView: View {
                 imageData: image.jpegData(compressionQuality: 0.7)
             )
             isSaved = true
+            Haptics.success()
         } catch {
             errorMessage = error.localizedDescription
+            Haptics.error()
         }
 
         isSaving = false

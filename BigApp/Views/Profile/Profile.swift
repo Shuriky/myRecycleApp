@@ -33,6 +33,10 @@ struct Profile: View {
 
                 headerSection
 
+                Rectangle()
+                    .fill(Color("AppAccent").opacity(0.25))
+                    .frame(height: 0.67)
+
                 HStack {
                     Text("Profile Details")
                         .font(.title2.bold())
@@ -115,6 +119,10 @@ struct Profile: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                 }
 
+                Rectangle()
+                    .fill(Color("AppAccent").opacity(0.25))
+                    .frame(height: 0.67)
+
                 cloudScanningSection
 
                 Button {
@@ -144,7 +152,7 @@ struct Profile: View {
 
     private var cloudScanningSection: some View {
 
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 24) {
 
             Text("Privacy")
                 .font(.title2.bold())
@@ -257,8 +265,10 @@ struct Profile: View {
             try await userService.update(a)
             account = a
             isEditing = false
+            Haptics.success()
         } catch {
             errorMessage = error.localizedDescription
+            Haptics.error()
         }
     }
 

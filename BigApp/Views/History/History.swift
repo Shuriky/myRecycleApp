@@ -15,6 +15,8 @@ struct History: View {
 
     @State private var searchText = ""
 
+    @State private var pendingDeletion: IndexSet?
+
     private let service = ScannedItemService()
 
     private var filteredItems: [FirestoreScannedItem] {
@@ -52,7 +54,10 @@ struct History: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 6, leading: 18, bottom: 6, trailing: 18))
                 }
-                .onDelete(perform: deleteItems)
+                .onDelete { offsets in
+                    pendingDeletion = offsets
+                    Haptics.warning()
+                }
 
                 scanMoreFooter
                     .listRowBackground(Color.clear)
@@ -62,6 +67,26 @@ struct History: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Color("AppBackground").ignoresSafeArea())
+            .confirmationDialog(
+                "Delete this item?",
+                isPresented: Binding(
+                    get: { pendingDeletion != nil },
+                    set: { if !$0 { pendingDeletion = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let offsets = pendingDeletion {
+                        deleteItems(at: offsets)
+                    }
+                    pendingDeletion = nil
+                }
+                Button("Cancel", role: .cancel) {
+                    pendingDeletion = nil
+                }
+            } message: {
+                Text("This will remove the scan from your history.")
+            }
         }
     }
 
@@ -110,6 +135,7 @@ struct History: View {
             for item in targets {
                 try? await service.delete(for: username, item)
             }
+            await MainActor.run { Haptics.success() }
         }
     }
 }
@@ -125,6 +151,13 @@ private struct HistoryItemRow: View {
         return f
     }()
 
+    private var dateLabel: String {
+        let prefix = item.recycleDate < Date()
+            ? "Recycled on: "
+            : "Schedule recycle date: "
+        return prefix + Self.dateFormatter.string(from: item.recycleDate)
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
@@ -133,7 +166,7 @@ private struct HistoryItemRow: View {
                     .foregroundStyle(Color("AppAccent"))
                     .multilineTextAlignment(.leading)
 
-                Text(Self.dateFormatter.string(from: item.recycleDate))
+                Text(dateLabel)
                     .font(.subheadline)
                     .foregroundStyle(Color("AppAccent"))
             }
