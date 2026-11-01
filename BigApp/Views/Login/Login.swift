@@ -42,16 +42,6 @@ struct Login: View {
 
                     passwordSection
 
-                    HStack {
-                        Spacer()
-                        Button("Forgot Password?") {
-                            // Not implemented yet.
-                        }
-                        .font(.body)
-                        .foregroundStyle(Color("AppPrimary"))
-                        .underline()
-                    }
-
                     if let errorMessage {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.triangle.fill")
@@ -115,7 +105,7 @@ struct Login: View {
                 Text("App")
                     .foregroundStyle(Color("AppAccent"))
             }
-            .font(.system(size: 34, weight: .heavy))
+            .font(.largeTitle.weight(.heavy))
         }
         .frame(maxWidth: .infinity)
     }
