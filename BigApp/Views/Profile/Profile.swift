@@ -37,14 +37,19 @@ struct Profile: View {
                     Text("Profile Details")
                         .font(.title2.bold())
                     Spacer()
-                    Button(isEditing ? "Save" : "Edit") {
+                    Button {
                         if isEditing {
                             Task { await save() }
                         } else {
                             startEditing()
                         }
+                    } label: {
+                        Label(
+                            isEditing ? "Save" : "Edit",
+                            systemImage: isEditing ? "checkmark" : "pencil"
+                        )
+                        .font(.title3.bold())
                     }
-                    .font(.title3.bold())
                 }
 
                 detailField(title: "Username") {
@@ -100,10 +105,14 @@ struct Profile: View {
                 }
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .accessibilityHidden(true)
+                        Text(errorMessage)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
 
                 cloudScanningSection
@@ -149,7 +158,7 @@ struct Profile: View {
                 }
             )) {
                 Text("Use cloud scanning")
-                    .font(.body)
+                    .font(.title3.bold())
             }
             .tint(Color("AppPrimary"))
 
@@ -165,23 +174,14 @@ struct Profile: View {
     private var headerSection: some View {
         HStack(spacing: 16) {
 
-            ZStack(alignment: .bottomTrailing) {
-                Circle()
-                    .fill(Color("AppSurface"))
-                    .frame(width: 120, height: 120)
-                    .overlay {
-                        Image(systemName: "person.fill")
-                            .font(.system(size: 60, weight: .semibold))
-                            .foregroundStyle(Color("AppAccent"))
-                    }
-
-                Image(systemName: "camera.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color("AppSurface"))
-                    .frame(width: 36, height: 36)
-                    .background(Color("AppPrimary"))
-                    .clipShape(Circle())
-            }
+            Circle()
+                .fill(Color("AppSurface"))
+                .frame(width: 120, height: 120)
+                .overlay {
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 60, weight: .semibold))
+                        .foregroundStyle(Color("AppAccent"))
+                }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("Welcome back,")

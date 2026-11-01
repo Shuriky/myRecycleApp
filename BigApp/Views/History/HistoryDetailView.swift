@@ -46,8 +46,11 @@ struct HistoryDetailView: View {
                             startEditing()
                         }
                     } label: {
-                        Text(isEditing ? "Save" : "Edit")
-                            .font(.title3.bold())
+                        Label(
+                            isEditing ? "Save" : "Edit",
+                            systemImage: isEditing ? "checkmark" : "pencil"
+                        )
+                        .font(.title3.bold())
                     }
                 }
 
@@ -116,10 +119,14 @@ struct HistoryDetailView: View {
                 }
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .accessibilityHidden(true)
+                        Text(errorMessage)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
 
                 if !isEditing {

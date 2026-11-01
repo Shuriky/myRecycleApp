@@ -88,11 +88,11 @@ struct History: View {
             VStack(spacing: 8) {
                 Image(systemName: "camera")
                     .font(.system(size: 32, weight: .regular))
-                    .foregroundStyle(Color("AppAccent").opacity(0.6))
+                    .foregroundStyle(Color("AppAccentSecondary"))
 
                 Text("Try scanning more items!")
                     .font(.subheadline)
-                    .foregroundStyle(Color("AppAccent").opacity(0.6))
+                    .foregroundStyle(Color("AppAccentSecondary"))
             }
             .padding(.horizontal, 12)
 
