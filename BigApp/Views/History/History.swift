@@ -179,6 +179,8 @@ private struct HistoryItemRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color("AppSurface"))
         .clipShape(RoundedRectangle(cornerRadius: 22))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens details for this scanned item")
     }
 
     @ViewBuilder

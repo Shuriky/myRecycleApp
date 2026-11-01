@@ -263,5 +263,8 @@ struct RecycleScoreView: View {
         .foregroundStyle(
             Color("AppAccent")
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Recycle score")
+        .accessibilityValue("\(score) out of 5")
     }
 }

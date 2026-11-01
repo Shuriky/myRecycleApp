@@ -150,6 +150,7 @@ private struct AppTabBar: View {
                 .background(Color("AppAccent"))
                 .clipShape(Circle())
                 .accessibilityLabel(AppTab.scan.rawValue)
+                .accessibilityHint("Opens the camera to identify a recyclable item")
         }
         .buttonStyle(.plain)
     }
@@ -185,6 +186,7 @@ struct BackButton: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Back")
+        .accessibilityHint("Returns to the previous screen")
     }
 }
 
@@ -199,6 +201,7 @@ struct CloseButton: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Close")
+        .accessibilityHint("Dismisses this screen")
     }
 }
 

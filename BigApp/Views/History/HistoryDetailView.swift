@@ -47,6 +47,9 @@ struct HistoryDetailView: View {
                         )
                         .font(.title3.bold())
                     }
+                    .accessibilityHint(isEditing
+                        ? "Saves your changes to this item"
+                        : "Lets you edit this scanned item")
                 }
 
                 if isEditing {

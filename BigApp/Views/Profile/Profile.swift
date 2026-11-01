@@ -27,6 +27,13 @@ struct Profile: View {
 
     private let userService = UserAccountService()
 
+    private var passwordRequirementsMet: Bool {
+        editedPassword.count >= 8 &&
+        editedPassword.contains(where: { $0.isLowercase }) &&
+        editedPassword.contains(where: { $0.isUppercase }) &&
+        editedPassword.contains(where: { $0.isNumber || $0.isPunctuation || $0.isSymbol })
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -54,6 +61,9 @@ struct Profile: View {
                         )
                         .font(.title3.bold())
                     }
+                    .accessibilityHint(isEditing
+                        ? "Saves your changes to this profile"
+                        : "Lets you edit your profile details")
                 }
 
                 detailField(title: "Username") {
@@ -86,6 +96,10 @@ struct Profile: View {
                         Text(String(repeating: "*", count: 18))
                             .frame(maxWidth: .infinity, alignment: .trailing)
                     }
+                }
+
+                if isEditing {
+                    passwordRequirementsView
                 }
 
                 detailField(title: "Suburb") {
@@ -148,6 +162,19 @@ struct Profile: View {
         .task {
             await loadAccount()
         }
+    }
+
+    private var passwordRequirementsView: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Password must contain:")
+                .font(.footnote.bold())
+
+            Text("• At least 8 characters")
+            Text("• At least 1 lowercase character")
+            Text("• At least 1 uppercase character")
+            Text("• At least 1 number/special character")
+        }
+        .font(.footnote)
     }
 
     private var cloudScanningSection: some View {
@@ -254,6 +281,12 @@ struct Profile: View {
     @MainActor
     private func save() async {
         guard var a = account else { return }
+
+        if !editedPassword.isEmpty && !passwordRequirementsMet {
+            errorMessage = "Password does not meet the requirements."
+            Haptics.error()
+            return
+        }
 
         a.email = editedEmail
         a.suburb = editedSuburb
